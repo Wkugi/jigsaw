@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Puzzle</title>
+<meta name="description" content="Klassisches Puzzle und Bildertausch, offline spielbar">
+<meta name="theme-color" content="#23252b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Puzzle">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="leiste" aria-label="Werkzeuge"></nav>
+<main id="flaeche">
+  <canvas id="tisch" aria-label="Puzzletisch"></canvas>
+  <canvas id="brett" aria-label="Brett für den Bildertausch"></canvas>
+  <div id="vorlage" hidden><img alt="Vorlage"><button type="button" aria-label="Größe ändern">+</button><span>Vorlage ▾</span></div>
+  <div id="meldung" role="status" hidden></div>
+</main>
+<section id="auto" hidden>
+  <button type="button" id="autoStart" class="wichtig">Starten</button>
+  <label>Tempo <input type="range" id="tempo" min="0" max="100"></label>
+  <span id="tempoText"></span>
+  <button type="button" id="autoZurueck" hidden>Zum Stand davor</button>
+</section>
+<footer id="unten"><div id="ablagen"></div><div id="stand"></div></footer>
+<noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

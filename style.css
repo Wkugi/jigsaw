@@ -1,0 +1,72 @@
+:root { --dunkel: #23252b; --feld: #2d3038; --hell: #eceef2; --matt: #a9afbb; --blau: #2f7fb8; --linie: #454954; color-scheme: dark; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--dunkel); color: var(--hell);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body { display: flex; flex-direction: column; position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+button, select, input { font: inherit; color: inherit; }
+button { min-height: 42px; padding: 0 13px; border: 1px solid transparent; border-radius: 8px; background: var(--feld); cursor: pointer; touch-action: manipulation; }
+button:active { filter: brightness(1.3); }
+button:disabled { opacity: .4; cursor: default; }
+button.wichtig, button.an { background: var(--blau); color: white; }
+:focus-visible { outline: 2px solid #9fd3f5; outline-offset: 1px; }
+#leiste { display: flex; gap: 4px; padding: 5px 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+#leiste button { white-space: nowrap; flex: none; background: transparent; }
+#leiste button.an { background: var(--blau); }
+#leiste button.oben { background: var(--feld); font-weight: 600; }
+#flaeche { position: relative; flex: 1; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#vorlage { position: absolute; top: 10px; right: 10px; padding: 4px; background: white; box-shadow: 0 3px 14px #0007; cursor: pointer; line-height: 0; }
+#vorlage img { display: block; max-width: min(26vw, 300px); max-height: 26vh; pointer-events: none; }
+#vorlage.gross img { max-width: 74vw; max-height: 62vh; }
+#vorlage button { position: absolute; left: 7px; bottom: 7px; width: 38px; min-height: 38px; padding: 0; background: #191b20c8; color: white; font-size: 22px; line-height: 1; }
+#vorlage span { display: none; color: #23252b; line-height: 28px; padding: 0 12px; }
+#vorlage.mini img, #vorlage.mini button { display: none; }
+#vorlage.mini span { display: block; }
+#meldung { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 92%; padding: 12px 22px; border-radius: 12px; background: #141820e6; font-size: 18px; text-align: center; pointer-events: none; }
+#auto, #unten { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px; flex-wrap: wrap; }
+#auto { border-top: 1px solid var(--linie); }
+#auto label { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; max-width: 340px; }
+#auto input { flex: 1; min-width: 90px; min-height: 40px; accent-color: var(--blau); }
+#tempoText { color: var(--matt); font-variant-numeric: tabular-nums; }
+#autoZurueck { margin-left: auto; }
+#unten { justify-content: space-between; min-height: 46px; }
+#ablagen { display: flex; gap: 6px; }
+#ablagen button { border: 1px dashed #5b606c; min-width: 58px; color: #d5d8de; }
+#ablagen button.ziel { background: var(--blau); border: 1px solid #9fd3f5; }
+#stand { color: #d5d8de; font-variant-numeric: tabular-nums; padding: 0 6px; }
+dialog { width: min(96vw, 560px); max-height: min(94dvh, 960px); padding: 0; border: 1px solid var(--linie); border-radius: 14px; background: var(--dunkel); color: var(--hell); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog.breit { width: min(97vw, 980px); }
+dialog::backdrop { background: #0009; }
+dialog h2 { margin: 0; padding: 14px 18px 8px; font-size: 19px; }
+dialog .inhalt { padding: 4px 18px 12px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
+dialog .knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--linie); }
+dialog input[type=text] { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--linie); border-radius: 8px; background: #17191e; user-select: text; -webkit-user-select: text; font-size: 16px; }
+select { min-height: 42px; padding: 0 10px; border: 1px solid var(--linie); border-radius: 8px; background: var(--feld); max-width: 100%; font-size: 16px; }
+.zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.zeile > .name { flex: 0 0 104px; color: var(--matt); }
+.zeile input[type=range] { flex: 1 1 140px; min-height: 40px; accent-color: var(--blau); }
+.zeile button { min-width: 44px; padding: 0 8px; }
+.zeile.eng { gap: 5px; flex-wrap: nowrap; } .zeile.eng button { min-width: 0; flex: 1; padding: 0 3px; }
+.menue { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.menue button { min-height: 50px; }
+.hinweis { color: var(--matt); font-size: 14px; }
+.wahl { display: grid; gap: 14px; }
+.motive { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.motive button { padding: 3px; min-height: 0; height: auto; border: 2px solid transparent; font-size: 12px; line-height: 1.5; overflow: hidden; }
+.motive button.an { border-color: #9fd3f5; }
+.motive img, .motive canvas { position: static; display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 5px; }
+.schnitt { position: relative; height: min(44vh, 420px); }
+@media (min-width: 800px) and (min-height: 560px) { .wahl { grid-template-columns: 1fr 1fr; } .motive { max-height: 66vh; overflow-y: auto; align-content: start; } }
+.liste { display: grid; gap: 8px; }
+.liste .eintrag { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 10px; background: var(--feld); }
+.liste img { width: 92px; height: 70px; object-fit: cover; border-radius: 6px; flex: none; }
+.liste .text { flex: 1; min-width: 0; font-size: 13px; color: var(--matt); }
+.liste b { display: block; font-size: 16px; color: var(--hell); overflow: hidden; text-overflow: ellipsis; }
+.liste .tun { display: grid; gap: 5px; }
+.liste .tun button { min-height: 38px; background: #3a3e49; }
+.liste .tun .wichtig { background: var(--blau); }
+.hilfe dt { font-weight: 600; margin-top: 10px; } .hilfe dd { margin: 0; color: #cfd3db; }
+@media (max-width: 799px), (max-height: 559px) { .motive { max-height: 34vh; overflow-y: auto; } .schnitt { height: min(36vh, 380px); } }
+@media (max-width: 480px) { .zeile > .name { flex-basis: 100%; margin-bottom: -4px; } #ablagen button { min-width: 46px; padding: 0 9px; } #stand { font-size: 13px; padding: 0; } #meldung { font-size: 16px; } }
