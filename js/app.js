@@ -241,7 +241,7 @@ async function ueberraschung() {
 
 // ------------------------------------------------------------ Leisten und Stand
 function schalte(was, an = !tisch[was]) { tisch[was] = an; tisch.neu(); leisten(); sichereBald(); }
-let vorlageAn = false, autoAn = false;
+let vorlageAn = false, autoAn = false, versteckt = [];
 const AKTIONEN = {
   puzzle: [
     ["Vorlage", () => { vorlageAn = !vorlageAn; leisten(); }, () => vorlageAn, "v", true],
@@ -267,8 +267,12 @@ const MENUE = {
 };
 const bereit = a => !!(modus === "puzzle" ? tisch.spiel : brett.spiel) && (!a[5] || a[5]());
 function leisten() {
-  const eng = innerWidth < 760, l = $("#leiste"), a = AKTIONEN[modus];
-  l.replaceChildren(knopf("☰ Menü", menue, "oben"), ...(eng ? a.filter(x => x[4]) : a).map(x => { const k = knopf(x[0], () => { x[1](); }, x[2] && x[2]() ? "an" : ""); k.disabled = !bereit(x); return k; }));
+  const l = $("#leiste"), a = AKTIONEN[modus];
+  const k = a.map(x => { const k = knopf(x[0], () => { x[1](); }, x[2] && x[2]() ? "an" : ""); k.disabled = !bereit(x); return k; });
+  l.replaceChildren(knopf("☰ Menü", menue, "oben"), ...k);
+  // Was nicht in die Leiste passt, wandert ins Menü; die wichtigsten Knöpfe zuletzt.
+  versteckt = [];
+  for (const wichtig of [false, true]) for (let i = a.length - 1; i >= 0 && l.scrollWidth > l.clientWidth; i--) if (!!a[i][4] === wichtig) { k[i].remove(); versteckt.unshift(a[i]); }
   $("#tisch").hidden = $("#ablagen").hidden = modus !== "puzzle"; $("#brett").hidden = modus !== "tausch";
   $("#vorlage").hidden = !vorlageAn;
   $("#auto").hidden = !(autoAn && modus === "puzzle");
@@ -280,7 +284,7 @@ function leisten() {
 }
 async function menue() {
   const wert = await frage(modus === "puzzle" ? (P.name ? `Puzzle „${P.name}“` : "Puzzle") : "Bildertausch", el("div", { klasse: "menue" }), [["Schließen", null]], "", (d, zu) => {
-    const alle = [...MENUE[modus], ...(innerWidth < 760 ? AKTIONEN[modus].filter(x => !x[4]) : []), ["Optionen …", optionenDialog], ["Hilfe", hilfe]];
+    const alle = [...MENUE[modus], ...versteckt, ["Optionen …", optionenDialog], ["Hilfe", hilfe]];
     if (document.fullscreenEnabled) alle.push([document.fullscreenElement ? "Vollbild beenden" : "Vollbild", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())]);
     d.querySelector(".menue").append(...alle.map((x, i) => { const k = knopf(x[0], () => zu(x[1]), i === 0 ? "wichtig" : x[2] && x[2]() ? "an" : ""); k.disabled = x.length > 3 && !bereit(x); return k; }));
   });
@@ -347,7 +351,12 @@ const vorlage = $("#vorlage");
 vorlage.addEventListener("click", e => {
   if (e.target.closest("button")) { const g = vorlage.classList.toggle("gross"); vorlage.querySelector("button").textContent = g ? "−" : "+"; } else vorlage.classList.toggle("mini");
 });
-addEventListener("resize", () => { leisten(); stand(); });
+let warHoch = innerHeight > innerWidth;
+addEventListener("resize", () => {
+  leisten(); stand();
+  const hoch = innerHeight > innerWidth;                  // Gerät gedreht: Tisch neu einpassen
+  if (hoch !== warHoch && !document.activeElement.matches("input[type=text]")) { warHoch = hoch; setTimeout(() => { if (tisch.spiel && modus === "puzzle") { tisch.groesse(); tisch.einpassen(tisch.spiel.fertig); } }, 250); }
+});
 addEventListener("keydown", e => {
   if (document.querySelector("dialog") || e.target.matches("input,select")) return;
   const t = e.key.toLowerCase(), strg = e.ctrlKey || e.metaKey;

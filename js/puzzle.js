@@ -282,7 +282,7 @@ export class Puzzletisch {
     const [g, t] = this.finde(x, y, 10);
     this.markiere(g ? [t] : this.reihe().filter(h => h.teile.size === 1 && this.imRahmen(h)).map(h => h.nr));
   }
-  raeumeAuf() { this.spiel.raeumeAuf(this.erlaubt); this.einpassen(); this.melde.stand(true); }
+  raeumeAuf() { this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt); this.einpassen(); this.melde.stand(true); }
   ausAblage(nr) {
     const h = this.spiel.ausAblage(nr, this.welt(this.b / 2, this.h / 2));
     h.forEach(g => this._ebene(g)); this.neu();
