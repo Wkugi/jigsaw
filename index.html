@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Von web_bauen.py aus quelle.html, style.css und js/ erzeugt -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -13,7 +14,100 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="style.css">
+<style>
+:root { --dunkel: #23252b; --feld: #2d3038; --hell: #eceef2; --matt: #a9afbb; --blau: #2f7fb8; --linie: #454954; color-scheme: dark; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--dunkel); color: var(--hell);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; left: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+button, select, input { font: inherit; color: inherit; }
+button { min-height: 42px; padding: 0 13px; border: 1px solid transparent; border-radius: 8px; background: var(--feld); cursor: pointer; touch-action: manipulation; }
+button:active { filter: brightness(1.3); }
+button:disabled { opacity: .4; cursor: default; }
+button.wichtig, button.an { background: var(--blau); color: white; }
+:focus-visible { outline: 2px solid #9fd3f5; outline-offset: 1px; }
+#leiste { display: flex; gap: 4px; padding: 5px 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+#leiste button { white-space: nowrap; flex: none; background: transparent; }
+#leiste button.an { background: var(--blau); }
+#leiste button.oben { background: var(--feld); font-weight: 600; }
+#flaeche { position: relative; flex: 1; min-height: 0; }
+#flaeche canvas, .schnitt canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+#flaeche canvas { touch-action: none; }
+#vorlage { position: absolute; top: 10px; right: 10px; padding: 4px; background: white; box-shadow: 0 3px 14px #0007; cursor: pointer; line-height: 0; }
+#vorlage img { display: block; max-width: min(26vw, 300px); max-height: 26vh; pointer-events: none; }
+#vorlage.gross img { max-width: 74vw; max-height: 62vh; }
+#vorlage button { position: absolute; left: 7px; bottom: 7px; width: 38px; min-height: 38px; padding: 0; background: #191b20c8; color: white; font-size: 22px; line-height: 1; }
+#vorlage span { display: none; color: #23252b; line-height: 28px; padding: 0 12px; }
+#vorlage.mini img, #vorlage.mini button { display: none; }
+#vorlage.mini span { display: block; }
+#meldung { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 92%; padding: 12px 22px; border-radius: 12px; background: #141820e6; font-size: 18px; text-align: center; pointer-events: none; }
+#auto, #unten { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px; flex-wrap: wrap; }
+#auto { border-top: 1px solid var(--linie); }
+#auto label { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; max-width: 340px; }
+#auto input { flex: 1; min-width: 90px; min-height: 40px; accent-color: var(--blau); }
+#tempoText { color: var(--matt); font-variant-numeric: tabular-nums; }
+#autoZurueck { margin-left: auto; }
+#unten { justify-content: space-between; min-height: 46px; }
+#ablagen { display: flex; gap: 6px; }
+#ablagen button { border: 1px dashed #5b606c; min-width: 58px; color: #d5d8de; }
+#ablagen button.ziel { background: var(--blau); border: 1px solid #9fd3f5; }
+#stand { color: #d5d8de; font-variant-numeric: tabular-nums; padding: 0 6px; }
+/* Dialoge: --h ist die wirklich sichtbare Höhe (app.js) */
+dialog { position: fixed; z-index: 11; left: 50%; top: calc(var(--h, 100vh) / 2); right: auto; bottom: auto; transform: translate(-50%, -50%); margin: 0; width: 560px; max-width: 96vw; max-height: calc(var(--h, 100vh) * .95); padding: 0; border: 1px solid var(--linie); border-radius: 14px; background: var(--dunkel); color: var(--hell); overflow: hidden; outline: none; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog.breit { width: 980px; }
+dialog h2, dialog .knoepfe { flex: none; }
+dialog h2 { margin: 0; padding: 14px 18px 8px; font-size: 19px; }
+/* Höhe nie über flex: 1 bestimmen: Safari lässt den Inhalt sonst zusammenfallen */
+dialog .inhalt { padding: 4px 18px 12px; overflow-y: auto; flex: 0 1 auto; min-height: 0; max-height: calc(var(--h, 100vh) * .95 - 125px); -webkit-overflow-scrolling: touch; }
+dialog .knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--linie); }
+dialog input[type=text] { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--linie); border-radius: 8px; background: #17191e; user-select: text; -webkit-user-select: text; font-size: 16px; }
+select { min-height: 42px; padding: 0 10px; border: 1px solid var(--linie); border-radius: 8px; background: var(--feld); max-width: 100%; font-size: 16px; }
+.zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.zeile > .name { flex: 0 0 104px; color: var(--matt); }
+.zeile input[type=range] { flex: 1 1 140px; min-height: 40px; accent-color: var(--blau); }
+.zeile button { min-width: 44px; padding: 0 8px; }
+.zeile.eng { gap: 5px; flex-wrap: nowrap; } .zeile.eng button { min-width: 0; flex: 1; padding: 0 3px; }
+.menue { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.menue button { min-height: 50px; }
+.hinweis { color: var(--matt); font-size: 14px; }
+.wahl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.wahl > div { min-width: 0; }
+dialog:focus, dialog:focus-visible { outline: none; }
+.motive { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.motive button { padding: 3px; min-height: 0; height: auto; border: 2px solid transparent; font-size: 12px; line-height: 1.5; overflow: hidden; }
+.motive button.an { border-color: #9fd3f5; }
+.motive img, .motive canvas { position: static; display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 5px; }
+.schnitt { position: relative; height: 420px; max-height: calc(var(--h, 100vh) * .44); }
+@media (min-width: 800px) and (min-height: 560px) { .wahl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .motive { max-height: calc(var(--h, 100vh) * .66); overflow-y: auto; align-content: start; } }
+.liste { display: grid; gap: 8px; }
+.liste .eintrag { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 10px; background: var(--feld); }
+.liste img { width: 92px; height: 70px; object-fit: cover; border-radius: 6px; flex: none; }
+.liste .text { flex: 1; min-width: 0; font-size: 13px; color: var(--matt); }
+.liste b { display: block; font-size: 16px; color: var(--hell); overflow: hidden; text-overflow: ellipsis; }
+.liste .tun { display: grid; gap: 5px; }
+.liste .tun button { min-height: 38px; background: #3a3e49; }
+.liste .tun .wichtig { background: var(--blau); }
+.hilfe dt { font-weight: 600; margin-top: 10px; } .hilfe dd { margin: 0; color: #cfd3db; }
+@media (max-width: 799px), (max-height: 559px) { .schnitt { height: calc(var(--h, 100vh) * .36); } }
+@media (max-width: 600px) { #auto { gap: 6px 10px; } #autoStart, #autoZurueck { order: -1; } #auto label { flex: 1 1 110px; } #tempoText { font-size: 13px; } }
+@media (max-height: 480px) { button { min-height: 36px; } #leiste { padding: 2px 6px; } #auto, #unten { padding: 3px 8px; } #unten { min-height: 38px; } #auto input { min-height: 32px; } dialog h2 { padding: 9px 18px 4px; font-size: 17px; } dialog .knoepfe { padding: 7px 18px 9px; } }
+@media (max-width: 480px) { .zeile > .name { flex-basis: 100%; margin-bottom: -4px; } #ablagen button { min-width: 46px; padding: 0 9px; } #stand { font-size: 13px; padding: 0; } #meldung { font-size: 16px; } }
+/* Handy: Dialog füllt den Schirm, Knöpfe stehen oben und sind immer erreichbar,
+   Motive in einer Reihe zum seitlichen Wischen, senkrecht blättert nur der ganze Inhalt */
+@media (max-width: 799px), (max-height: 559px) {
+  dialog.breit { top: 0; left: 0; transform: none; width: 100%; max-width: none; height: var(--h, 100vh); max-height: none; border: 0; border-radius: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  dialog.breit h2 { padding: 10px 14px 0; }
+  dialog.breit .knoepfe { order: 1; padding: 8px 14px; border-top: 0; border-bottom: 1px solid var(--linie); }
+  dialog.breit .knoepfe button { flex: 1; }
+  dialog.breit .inhalt { order: 2; flex: 1 1 auto; max-height: calc(var(--h, 100vh) - 96px); padding: 4px 14px 40px; }
+  .motive { display: flex; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+  .motive button { flex: 0 0 92px; }
+  .motive img, .motive canvas { height: 108px; }
+}
+</style>
 </head>
 <body>
 <nav id="leiste" aria-label="Werkzeuge"></nav>
@@ -43,6 +137,1638 @@ window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(
 setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
 </script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
-<script type="module" src="js/app.js"></script>
+<script>window.FASSUNG = "20261225-987331";</script>
+<script>
+"use strict";
+const MODUL = {};
+MODUL.logik = (() => {
+// Spiellogik beider Spiele, ohne Oberfläche. Entspricht geometrie.py, spiel.py und tauschspiel.py.
+
+class Zufall {                      // kleiner Generator mit Startwert
+  constructor(startwert = (Math.random() * 2 ** 32) >>> 0) { this.s = startwert >>> 0; }
+  zahl() {
+    let t = (this.s = (this.s + 0x6d2b79f5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  bereich(a, b) { return a + (b - a) * this.zahl(); }
+  ganz(a, b) { return a + Math.floor(this.zahl() * (b - a + 1)); }
+  wahl(l) { return l[Math.floor(this.zahl() * l.length)]; }
+  mische(l) {
+    for (let i = l.length - 1; i > 0; i--) { const j = this.ganz(0, i); [l[i], l[j]] = [l[j], l[i]]; }
+    return l;
+  }
+  probe(l, n) { return this.mische([...l]).slice(0, n); }
+  gauss(m, s) { return m + s * Math.sqrt(-2 * Math.log(1 - this.zahl())) * Math.cos(2 * Math.PI * this.zahl()); }
+}
+
+const mod4 = n => ((n % 4) + 4) % 4;
+const divmod = (n, d) => [Math.floor(n / d), n % d];
+const klemme = (x, a, b) => Math.min(Math.max(x, a), b);
+
+// ------------------------------------------------------------------ Schnittmuster
+function raster(anzahl, breite, hoehe) {
+  let bestes = null;
+  for (let sp = 2; sp <= anzahl; sp++) {
+    const z0 = Math.floor(anzahl / sp);
+    for (const ze of [Math.max(2, z0), Math.max(2, z0 + 1)]) {
+      const v = (breite / sp) / (hoehe / ze);
+      const wert = Math.max(v, 1 / v) - 1 + 2 * Math.abs(sp * ze - anzahl) / anzahl;
+      if (!bestes || wert < bestes[0]) bestes = [wert, sp, ze];
+    }
+  }
+  return [bestes[1], bestes[2]];
+}
+
+class Schnitt {
+  constructor(spalten, zeilen, breite, hoehe, startwert) {
+    Object.assign(this, { spalten, zeilen, breite, hoehe });
+    this.tb = breite / spalten; this.th = hoehe / zeilen;
+    this.zelle = Math.min(this.tb, this.th);
+    const z = new Zufall(startwert);
+    this.waagrecht = []; this.senkrecht = [];
+    for (let i = 0; i <= zeilen; i++) this.waagrecht.push(this._linie(z, i, true));
+    for (let i = 0; i <= spalten; i++) this.senkrecht.push(this._linie(z, i, false));
+  }
+  _linie(z, nr, waagrecht) {
+    const anzahl = waagrecht ? this.spalten : this.zeilen, letzte = waagrecht ? this.zeilen : this.spalten;
+    const laenge = waagrecht ? this.tb : this.th, quer = nr * (waagrecht ? this.th : this.tb);
+    const r = () => z.bereich(-0.035, 0.035), kanten = [];
+    let e = r(), seite = 1;
+    for (let k = 0; k < anzahl; k++) {
+      let p;
+      if (nr === 0 || nr === letzte) p = [[0, 0], [1, 0]];
+      else {
+        const neu = z.zahl() < 0.5 ? -1 : 1, a = neu === seite ? -e : e;
+        seite = neu;
+        const b = r(), c = r(), d = r(), t = z.bereich(0.085, 0.108);
+        e = r();
+        p = [[0, 0], [0.2, a], [0.5 + b + d, -t + c], [0.5 - t + b, t + c],
+          [0.5 - 2 * t + b - d, 3 * t + c], [0.5 + 2 * t + b - d, 3 * t + c], [0.5 + t + b, t + c],
+          [0.5 + b + d, -t + c], [0.8, e], [1, 0]].map(([x, y]) => [x, y * seite]);
+      }
+      kanten.push(p.map(([x, y]) => {
+        const l = (k + x) * laenge, q = quer + y * this.zelle;
+        return waagrecht ? [l, q] : [q, l];
+      }));
+    }
+    return kanten;
+  }
+  umriss(nr) {
+    const [z, s] = divmod(nr, this.spalten);
+    return [this.waagrecht[z][s], this.senkrecht[s + 1][z],
+      [...this.waagrecht[z + 1][s]].reverse(), [...this.senkrecht[s][z]].reverse()];
+  }
+  mitte(nr) { const [z, s] = divmod(nr, this.spalten); return [(s + 0.5) * this.tb, (z + 0.5) * this.th]; }
+}
+
+// ------------------------------------------------------------------------ Puzzle
+const ABLAGEN = 4;
+
+function drehe(x, y, viertel) {
+  for (let i = mod4(viertel); i > 0; i--) [x, y] = [-y, x];
+  return [x, y];
+}
+
+class Spiel {
+  constructor(spalten, zeilen, breite, hoehe, startwert, drehen = false) {
+    this.schnitt = new Schnitt(spalten, zeilen, breite, hoehe, startwert);
+    Object.assign(this, { startwert, drehen, sekunden: 0, automatik: false, anzahl: spalten * zeilen, format: 1.7 });
+    this.gruppen = new Map(); this.gruppeVon = [];
+    for (let i = 0; i < this.anzahl; i++) { this._neu([i], 0, 0, 0, 0); }
+    this.schritt = 1.5 * Math.max(this.schnitt.tb, this.schnitt.th);
+    this.z = new Zufall();
+  }
+  _neu(teile, x, y, drehung, ablage) {
+    const g = { nr: teile.reduce((a, b) => Math.min(a, b)), teile: new Set(teile), x, y, drehung, ablage };
+    this.gruppen.set(g.nr, g);
+    for (const t of teile) this.gruppeVon[t] = g.nr;
+    return g;
+  }
+  gruppe(teil) { return this.gruppen.get(this.gruppeVon[teil]); }
+  get fertig() { return this.gruppen.size === 1; }
+  get verbunden() { return (this.anzahl - this.gruppen.size) / (this.anzahl - 1); }
+  nachbarn(t) {
+    const sp = this.schnitt.spalten, [z, s] = divmod(t, sp), l = [];
+    if (s) l.push(t - 1);
+    if (s < sp - 1) l.push(t + 1);
+    if (z) l.push(t - sp);
+    if (z < this.schnitt.zeilen - 1) l.push(t + sp);
+    return l;
+  }
+  istRand(t) {
+    const [z, s] = divmod(t, this.schnitt.spalten);
+    return z === 0 || s === 0 || z === this.schnitt.zeilen - 1 || s === this.schnitt.spalten - 1;
+  }
+  hatRand(g) { for (const t of g.teile) if (this.istRand(t)) return true; return false; }
+  ausdehnung(g) {
+    let s0 = 1e9, s1 = -1, z0 = 1e9, z1 = -1;
+    for (const t of g.teile) {
+      const [z, s] = divmod(t, this.schnitt.spalten);
+      s0 = Math.min(s0, s); s1 = Math.max(s1, s); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+    }
+    return [s0 * this.schnitt.tb, z0 * this.schnitt.th, (s1 + 1) * this.schnitt.tb, (z1 + 1) * this.schnitt.th];
+  }
+  kasten(g) {
+    const [x0, y0, x1, y1] = this.ausdehnung(g), [ax, ay] = drehe(x0, y0, g.drehung), [bx, by] = drehe(x1, y1, g.drehung);
+    return [Math.min(ax, bx) + g.x, Math.min(ay, by) + g.y, Math.max(ax, bx) + g.x, Math.max(ay, by) + g.y];
+  }
+  zentrum(g) { const [a, b, c, d] = this.kasten(g); return [(a + c) / 2, (b + d) / 2]; }
+  tisch() {
+    const b = this.schnitt.breite, h = this.schnitt.hoehe, s = this.schritt;
+    const th = Math.max(Math.sqrt(((b + s) * (h + s) + this.anzahl * s * s) * 1.3 / this.format), h + 3 * s);
+    const tb = Math.max(th * this.format, b + 3 * s);
+    return [b / 2 - tb / 2, h / 2 - th / 2, b / 2 + tb / 2, h / 2 + th / 2];
+  }
+  rahmen() { return [0, 0, this.schnitt.breite, this.schnitt.hoehe]; }
+  setzeZentrum(g, x, y) { const [zx, zy] = this.zentrum(g); g.x += x - zx; g.y += y - zy; }
+  halteAmTisch(g) {
+    const [x0, y0, x1, y1] = this.tisch(), [zx, zy] = this.zentrum(g);
+    this.setzeZentrum(g, klemme(zx, x0, x1), klemme(zy, y0, y1));
+  }
+  dreheGruppe(g, um) {
+    const [px, py] = um || this.zentrum(g), [dx, dy] = drehe(g.x - px, g.y - py, 1);
+    g.x = px + dx; g.y = py + dy; g.drehung = mod4(g.drehung + 1);
+  }
+  verbinde(g, toleranz, amRahmen = false, erlaubt = () => true) {
+    const weg = [];
+    const passend = () => {
+      for (const t of g.teile) for (const n of this.nachbarn(t)) {
+        const h = this.gruppe(n);
+        if (h !== g && !h.ablage && h.drehung === g.drehung && erlaubt(h) && Math.hypot(h.x - g.x, h.y - g.y) <= toleranz) return h;
+      }
+      return null;
+    };
+    for (let h; (h = passend());) {
+      g.x = h.x; g.y = h.y;                 // die liegende Gruppe bestimmt die Lage
+      const [gross, klein] = g.teile.size >= h.teile.size ? [g, h] : [h, g];
+      for (const t of klein.teile) { gross.teile.add(t); this.gruppeVon[t] = gross.nr; }
+      this.gruppen.delete(klein.nr);
+      weg.push(klein.nr);
+      g = gross;
+    }
+    if (amRahmen && g.drehung === 0 && Math.hypot(g.x, g.y) > 0 && Math.hypot(g.x, g.y) <= toleranz) {
+      g.x = g.y = 0;
+      const [g2, mehr] = this.verbinde(g, toleranz / 20, false, erlaubt);
+      g = g2; weg.push(...mehr);
+    }
+    return [g, weg];
+  }
+  loese(teil) {
+    const alt = this.gruppe(teil);
+    this.gruppen.delete(alt.nr);
+    const offen = new Set(alt.teile); offen.delete(teil);
+    const neue = [this._neu([teil], alt.x, alt.y, alt.drehung, alt.ablage)];
+    while (offen.size) {
+      const erstes = offen.values().next().value, stueck = [erstes], rand = [erstes];
+      offen.delete(erstes);
+      while (rand.length) for (const n of this.nachbarn(rand.pop())) if (offen.delete(n)) { stueck.push(n); rand.push(n); }
+      neue.push(this._neu(stueck, alt.x, alt.y, alt.drehung, alt.ablage));
+    }
+    return neue;
+  }
+  tipp(erlaubt = () => true) {
+    let bestes = null;
+    for (let t = 0; t < this.anzahl; t++) {
+      const g = this.gruppe(t);
+      if (g.ablage || !erlaubt(g)) continue;
+      for (const n of this.nachbarn(t)) {
+        const h = this.gruppe(n);
+        if (n < t || h === g || h.ablage || !erlaubt(h)) continue;
+        const wert = Math.max(g.teile.size, h.teile.size) + this.z.zahl();
+        if (!bestes || wert > bestes[0]) bestes = [wert, t, n];
+      }
+    }
+    return bestes && bestes.slice(1);
+  }
+  freiePlaetze(anzahl, mx, my, belegt) {
+    const s = this.schritt, voll = new Set(), f = this.format;
+    for (const [x0, y0, x1, y1] of belegt)
+      for (let i = Math.floor((x0 - mx) / s + 0.5); i <= Math.floor((x1 - mx) / s + 0.5); i++)
+        for (let j = Math.floor((y0 - my) / s + 0.5); j <= Math.floor((y1 - my) / s + 0.5); j++) voll.add(i + "," + j);
+    const k = Math.ceil(Math.sqrt((anzahl + voll.size) * Math.max(1, 1 / f))) + 1, ki = Math.ceil(k * f), l = [];
+    for (let i = -ki; i <= ki; i++) for (let j = -k; j <= k; j++)
+      if (!voll.has(i + "," + j)) l.push([Math.max(Math.abs(i) / f, Math.abs(j)), i, j]);
+    l.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    return l.slice(0, anzahl).map(([, i, j]) => [mx + i * s, my + j * s]);
+  }
+  verteile(gruppen, mitte, belegt) {
+    const [mx, my] = mitte || [this.schnitt.breite / 2, this.schnitt.hoehe / 2];
+    const l = this.z.mische([...gruppen]), p = this.freiePlaetze(l.length, mx, my, belegt), luft = this.schritt * 0.06;
+    l.forEach((g, i) => {
+      this.setzeZentrum(g, p[i][0] + this.z.bereich(-luft, luft), p[i][1] + this.z.bereich(-luft, luft));
+      this.halteAmTisch(g);
+    });
+  }
+  mische() {
+    if (this.drehen) for (const g of this.gruppen.values()) g.drehung = this.z.ganz(0, 3);
+    this.verteile(this.gruppen.values(), null, [this.rahmen()]);
+  }
+  raeumeAuf(erlaubt = () => true) {
+    const auf = [...this.gruppen.values()].filter(g => !g.ablage && erlaubt(g));
+    this.verteile(auf.filter(g => g.teile.size === 1), null,
+      [...auf.filter(g => g.teile.size > 1).map(g => this.kasten(g)), this.rahmen()]);
+  }
+  ausAblage(nr, mitte) {
+    const alle = [...this.gruppen.values()], heraus = alle.filter(g => g.ablage === nr);
+    const belegt = alle.filter(g => !g.ablage).map(g => this.kasten(g));
+    for (const g of heraus) {
+      g.ablage = 0;
+      if (g.teile.size > 1) { this.setzeZentrum(g, ...mitte); this.halteAmTisch(g); belegt.push(this.kasten(g)); }
+    }
+    this.verteile(heraus.filter(g => g.teile.size === 1), mitte, belegt);
+    return heraus;
+  }
+  alsObjekt() {
+    const s = this.schnitt, r = x => Math.round(x * 100) / 100;
+    return { version: 1, spalten: s.spalten, zeilen: s.zeilen, breite: s.breite, hoehe: s.hoehe, startwert: this.startwert,
+      drehen: this.drehen, sekunden: this.sekunden, automatik: this.automatik, format: this.format,
+      gruppen: [...this.gruppen.values()].map(g => ({ teile: [...g.teile].sort((a, b) => a - b), x: r(g.x), y: r(g.y), drehung: g.drehung, ablage: g.ablage })) };
+  }
+  static ausObjekt(d) {
+    if (d.version !== 1) throw new Error("unbekannte Version");
+    const s = new Spiel(d.spalten, d.zeilen, d.breite, d.hoehe, d.startwert, d.drehen);
+    Object.assign(s, { sekunden: d.sekunden || 0, automatik: !!d.automatik, format: d.format || 1.7 });
+    const alle = d.gruppen.flatMap(g => g.teile).sort((a, b) => a - b);
+    if (alle.length !== s.anzahl || alle.some((t, i) => t !== i)) throw new Error("Spielstand unvollständig");
+    s.gruppen.clear();
+    for (const g of d.gruppen) s._neu(g.teile, g.x, g.y, mod4(g.drehung), g.ablage);
+    return s;
+  }
+}
+
+// ------------------------------------------------------------------- Bildertausch
+class Tauschspiel {
+  constructor(spalten, zeilen, z = new Zufall()) {
+    Object.assign(this, { spalten, zeilen, anzahl: spalten * zeilen, z });
+    this.mische();
+  }
+  mische() {
+    let bestes = null;
+    for (let i = 0; i < 300; i++) {
+      this.feld = this.z.mische([...Array(this.anzahl).keys()]);
+      const wert = this.anzahl - this.gruppen().length + this.feld.filter((t, p) => t === p).length;
+      if (!bestes || wert < bestes[0]) bestes = [wert, this.feld];
+      if (!wert) break;
+    }
+    this.feld = bestes[1]; this.zuege = 0; this.hilfe = false;
+  }
+  get fertig() { return this.feld.every((t, p) => t === p); }
+  verbunden(platz, dx, dy) {
+    const sp = this.spalten, [z, s] = divmod(platz, sp), s2 = s + dx, z2 = z + dy;
+    if (s2 < 0 || s2 >= sp || z2 < 0 || z2 >= this.zeilen) return false;
+    const [az, as] = divmod(this.feld[platz], sp), [bz, bs] = divmod(this.feld[z2 * sp + s2], sp);
+    return bz - az === dy && bs - as === dx;
+  }
+  gruppe(platz) {
+    const m = new Set([platz]), offen = [platz];
+    while (offen.length) {
+      const p = offen.pop();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const q = p + dy * this.spalten + dx;
+        if (this.verbunden(p, dx, dy) && !m.has(q)) { m.add(q); offen.push(q); }
+      }
+    }
+    return m;
+  }
+  gruppen() {
+    const da = new Set(), l = [];
+    for (let i = 0; i < this.anzahl; i++) if (!da.has(i)) { const g = this.gruppe(i); g.forEach(p => da.add(p)); l.push(g); }
+    return l;
+  }
+  begrenze(menge, dx, dy) {
+    const zs = [...menge].map(p => divmod(p, this.spalten)), s = zs.map(a => a[1]), z = zs.map(a => a[0]);
+    return [klemme(dx, -Math.min(...s), this.spalten - 1 - Math.max(...s)), klemme(dy, -Math.min(...z), this.zeilen - 1 - Math.max(...z))];
+  }
+  ziehe(menge, dx, dy) {
+    const [bx, by] = this.begrenze(menge, dx, dy);
+    if (bx !== dx || by !== dy) throw new Error("Zug führt vom Brett");
+    if (!dx && !dy) return false;
+    const d = dy * this.spalten + dx, ziel = new Set([...menge].map(p => p + d)), neu = [...this.feld];
+    for (const p of menge) neu[p + d] = this.feld[p];
+    for (const p of ziel) if (!menge.has(p)) {
+      let q = p - d;
+      while (ziel.has(q)) q -= d;
+      neu[q] = this.feld[p];
+    }
+    this.feld = neu; this.zuege++;
+    return true;
+  }
+  tipp() {                                 // [Gruppe, dx, dy] an den endgültigen Platz
+    let bestes = null;
+    for (const g of this.gruppen()) {
+      const p = Math.min(...g), [z, s] = divmod(p, this.spalten), [zz, zs] = divmod(this.feld[p], this.spalten);
+      const wert = g.size * 1000 - Math.abs(zz - z) - Math.abs(zs - s);
+      if ((z !== zz || s !== zs) && (!bestes || wert > bestes[0])) bestes = [wert, g, zs - s, zz - z];
+    }
+    return bestes && bestes.slice(1);
+  }
+}
+
+return { Zufall, raster, Schnitt, ABLAGEN, drehe, Spiel, Tauschspiel };
+})();
+MODUL.baumeister = (() => {
+// Plant das automatische Bauen wie ein Mensch; Übertragung von baumeister.py.
+// Handgriffe: ["pause", s] ["nimm", g] ["dreh", g, viertel] ["zieh", g, [x, y], s, bogen] ["leg", g]
+const { Zufall } = MODUL.logik;
+
+const min = (l, f) => l.reduce((a, b) => (f(b) < f(a) ? b : a));
+
+class Baumeister {
+  constructor(spiel, farben, detail, z = new Zufall()) {
+    Object.assign(this, { s: spiel, farben, detail, z, sch: spiel.schnitt, zelle: spiel.schnitt.zelle, baue: [] });
+    this.gesetzt = new Set(); this.vergeben = new Set();
+  }
+  amPlatz(g) { return g.drehung === 0 && Math.hypot(g.x, g.y) < 0.1 * this.zelle && this.gesetzt.has(g.nr); }
+  ziel(g, lage) { const [a, b, c, d] = this.s.ausdehnung(g); return [(a + c) / 2 + lage[0], (b + d) / 2 + lage[1]]; }
+  abstand(a, b) { const p = this.farben[a], q = this.farben[b]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+  denk(m) { return ["pause", Math.min(m * 4, m * Math.exp(this.z.gauss(-0.15, 0.55)))]; }
+  zug(g, ziel, bogen = this.z.gauss(0, 0.09)) {
+    const [x, y] = this.s.zentrum(g), weg = Math.hypot(ziel[0] - x, ziel[1] - y) / this.zelle;
+    const dauer = (0.16 + 0.2 * Math.log2(1 + weg)) * this.z.bereich(0.85, 1.25) * (1 + Math.min(0.8, g.teile.size / 60));
+    return ["zieh", g, ziel, dauer, bogen];
+  }
+  nahe(p, von, bis) {
+    const w = this.z.bereich(0, 2 * Math.PI), r = this.z.bereich(von, bis) * this.zelle;
+    return [p[0] + r * Math.cos(w), p[1] + r * Math.sin(w)];
+  }
+  *setze(g, lage, denkzeit) {
+    const z = this.z, teil = g.teile.values().next().value;
+    yield this.denk(denkzeit);
+    yield ["nimm", g];
+    const ziel = this.ziel(g, lage);
+    let viertel = [0, -1, 2, 1][g.drehung];
+    if (viertel) {
+      if (z.zahl() < 0.45) {
+        const a = this.s.zentrum(g), b = this.nahe(ziel, 0.7, 1.4), t = z.bereich(0.5, 1);
+        yield this.zug(g, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        yield this.denk(0.12);
+      }
+      if (viertel === 2) { yield ["dreh", g, 1]; yield this.denk(0.12); viertel = 1; }
+      yield ["dreh", g, viertel];
+    }
+    if (z.zahl() < 0.75) {
+      yield this.zug(g, this.nahe(ziel, 0.22, 0.5));
+      yield this.denk(0.13);
+      yield this.zug(g, this.nahe(ziel, 0, 0.05), 0);
+    } else yield this.zug(g, this.nahe(ziel, 0, 0.05));
+    yield ["leg", g];
+    return this.s.gruppe(teil);
+  }
+  *fehlgriff(teil, lage) {
+    const z = this.z, rand = this.s.istRand(teil);
+    const lose = [...this.s.gruppen.values()].filter(g => g.teile.size === 1 && g.nr !== teil && !this.vergeben.has(g.nr) && this.s.istRand(g.nr) === rand);
+    if (lose.length < 4) return;
+    const g = min(z.probe(lose, 14), h => this.abstand(h.nr, teil)), zurueck = this.nahe(this.s.zentrum(g), 0, 0.12);
+    const [mx, my] = this.sch.mitte(teil), stelle = [mx + lage[0], my + lage[1]];
+    yield this.denk(0.7);
+    yield ["nimm", g];
+    yield this.zug(g, this.nahe(stelle, 0.2, 0.45));
+    yield this.denk(0.3);
+    if (this.s.drehen && z.zahl() < 0.6) { yield ["dreh", g, 1]; yield this.denk(0.25); }
+    yield this.zug(g, this.nahe(stelle, 0.08, 0.2), 0);
+    yield this.denk(0.45);
+    yield this.zug(g, zurueck);
+    yield ["leg", g];
+  }
+  offen() {
+    const verplant = new Set(this.baue.flatMap(b => [...b.teile])), l = new Set();
+    for (let t = 0; t < this.s.anzahl; t++) if (!verplant.has(t) && !this.amPlatz(this.s.gruppe(t))) l.add(t);
+    return l;
+  }
+  bereichAb(start, erlaubt, groesse, farbig) {
+    const teile = new Set([start]), rand = new Set(this.s.nachbarn(start).filter(n => erlaubt.has(n)));
+    while (rand.size && teile.size < groesse) {
+      const t = min([...rand].map(t => {
+        const nb = this.s.nachbarn(t).filter(n => teile.has(n));
+        const farbe = farbig ? Math.min(...nb.map(n => this.abstand(t, n))) : 0;
+        return [farbe / 60 - 0.55 * nb.length + this.z.zahl() * 0.5, t];
+      }), a => a[0])[1];
+      rand.delete(t); teile.add(t);
+      for (const n of this.s.nachbarn(t)) if (erlaubt.has(n) && !teile.has(n)) rand.add(n);
+    }
+    return teile;
+  }
+  bauplatz(teile) {
+    const { spalten, zeilen, tb, th } = this.sch, fest = new Set();
+    for (const g of this.s.gruppen.values()) if (this.amPlatz(g)) g.teile.forEach(t => fest.add(t));
+    const belegt = [[fest, 0, 0], ...this.baue.map(b => [b.teile, ...b.lage])];
+    const zellen = [...teile].map(t => [Math.floor(t / spalten), t % spalten]);
+    const frei = (x, y) => belegt.every(([menge, ox, oy]) => {
+      if (Math.hypot(x - ox, y - oy) < 0.7 * this.zelle) return false;
+      const ex = (x - ox) / tb, ey = (y - oy) / th;
+      return zellen.every(([z, c]) => {
+        for (const c2 of [Math.floor(c + ex + 0.12), Math.ceil(c + ex - 0.12)]) for (const z2 of [Math.floor(z + ey + 0.12), Math.ceil(z + ey - 0.12)])
+          if (c2 >= 0 && c2 < spalten && menge.has(z2 * spalten + c2)) return false;
+        return true;
+      });
+    });
+    for (let v = 0; v < 60; v++) {
+      const r = this.z.bereich(0.9, 1.6 + v / 15) * this.zelle, w = this.z.bereich(0, 2 * Math.PI), x = r * Math.cos(w), y = r * Math.sin(w);
+      if (zellen.every(([z, c]) => c + x / tb >= -0.25 && c + x / tb <= spalten - 0.75 && z + y / th >= -0.25 && z + y / th <= zeilen - 0.75) && frei(x, y)) return [x, y];
+    }
+    return null;
+  }
+  neuerBau() {
+    const offen = this.offen(), z = this.z, n = this.s.anzahl;
+    if (!offen.size) return null;
+    const rand = new Set([...offen].filter(t => this.s.istRand(t)));
+    let teile, lage;
+    if (rand.size) {
+      const { spalten: sp, zeilen: ze } = this.sch, ecken = [0, sp - 1, n - sp, n - 1].filter(t => rand.has(t));
+      teile = this.bereichAb(z.wahl(ecken.length ? ecken : [...rand]), rand, z.ganz(3, Math.max(4, Math.floor((2 * (sp + ze) - 4) / 7))), false);
+      lage = this.gesetzt.size && z.zahl() < 0.7 ? this.bauplatz(teile) : null;
+    } else {
+      const start = min(z.probe(offen, 40).map(t => [-this.detail[t] * z.bereich(0.7, 1.3), t]), a => a[0])[1];
+      teile = this.bereichAb(start, offen, Math.max(3, Math.round(Math.min(22, Math.max(4, n / 14)) * z.bereich(0.5, 1.35))), true);
+      lage = teile.size > 2 && offen.size > 0.12 * n ? this.bauplatz(teile) : null;
+      if (!lage) {
+        const anlegbar = [...offen].filter(t => this.s.nachbarn(t).some(m => this.amPlatz(this.s.gruppe(m))));
+        if (anlegbar.length) teile = this.bereichAb(min(z.probe(anlegbar, 12), t => -this.detail[t]), offen, z.ganz(3, 8), true);
+      }
+    }
+    return { teile, lage: lage || [0, 0], baugruppe: !!lage, letztes: null };
+  }
+  naechstes(bau, fehlend) {
+    let bestes = null;
+    for (const t of fehlend) {
+      const nb = this.s.nachbarn(t);
+      const k = nb.filter(n => bau.baugruppe ? bau.teile.has(n) && !fehlend.has(n) : this.amPlatz(this.s.gruppe(n))).length;
+      const wert = (k > 0) * 5 + k * 0.7 + nb.includes(bau.letztes) * 0.8 + this.z.zahl() * 1.3;
+      if (!bestes || wert > bestes[0]) bestes = [wert, t, k > 0];
+    }
+    return bestes.slice(1);
+  }
+  *schritte() {
+    const s = this.s, z = this.z;
+    for (const g of s.gruppen.values()) if (g.teile.size > 1 && g.drehung === 0 && Math.hypot(g.x, g.y) < 0.1 * this.zelle) this.gesetzt.add(g.nr);
+    const andere = [...s.gruppen.values()].filter(g => g.teile.size > 1 && !this.gesetzt.has(g.nr)).sort((a, b) => b.teile.size - a.teile.size);
+    for (const { nr } of andere) if (s.gruppen.has(nr)) this.gesetzt.add((yield* this.setze(s.gruppen.get(nr), [0, 0], 0.8)).nr);
+    const hoechstens = s.anzahl < 40 ? 1 : s.anzahl < 250 ? 2 : 3;
+    let aktuell = null;
+    while (!s.fertig) {
+      if (!aktuell || (this.baue.length > 1 && z.zahl() < 0.06)) aktuell = this.baue.length ? z.wahl(this.baue) : null;
+      if (!aktuell || (this.baue.length < hoechstens && z.zahl() < 0.05)) {
+        const neu = this.neuerBau();
+        if (neu) { this.baue.push(neu); neu.teile.forEach(t => this.vergeben.add(t)); aktuell = neu; yield this.denk(1.1); }
+      }
+      if (!aktuell) {                        // Reste genau zusammenschieben
+        for (const g of [...s.gruppen.values()].sort((a, b) => a.teile.size - b.teile.size).slice(0, -1)) if (s.gruppen.has(g.nr)) yield* this.setze(g, [0, 0], 0.3);
+        this.gesetzt = new Set(s.gruppen.keys());
+        continue;
+      }
+      const bau = aktuell, kern = bau.baugruppe && bau.letztes !== null ? s.gruppe(bau.letztes) : null;
+      const fehlend = new Set([...bau.teile].filter(t => bau.baugruppe ? !kern || !kern.teile.has(t) : !this.amPlatz(s.gruppe(t))));
+      if (!fehlend.size) {
+        this.baue.splice(this.baue.indexOf(bau), 1);
+        if (bau.baugruppe) { yield this.denk(0.9); this.gesetzt.add((yield* this.setze(s.gruppe(bau.letztes), [0, 0], 0.5)).nr); }
+        aktuell = null;
+        continue;
+      }
+      const [teil, anschluss] = this.naechstes(bau, fehlend);
+      let rest = 0;
+      for (const g of s.gruppen.values()) rest += g.teile.size === 1;
+      const eifer = 0.45 + 0.55 * Math.min(1, rest / Math.max(12, 0.3 * s.anzahl));
+      if (anschluss && z.zahl() < 0.09 * eifer) yield* this.fehlgriff(teil, bau.lage);
+      if (z.zahl() < 0.035) yield ["pause", z.bereich(1.2, 2.6)];
+      const g = yield* this.setze(s.gruppe(teil), bau.lage, 0.75 * eifer);
+      bau.letztes = teil;
+      if (!bau.baugruppe) this.gesetzt.add(g.nr);
+    }
+  }
+}
+
+return { Baumeister };
+})();
+MODUL.muster = (() => {
+// Zufällige bunte Muster auf einer Zeichenfläche; Übertragung von muster.py.
+const { Zufall } = MODUL.logik;
+
+const PALETTEN = ["ff595e ffca3a 8ac926 1982c4 6a4c93", "f72585 7209b7 3a0ca3 4361ee 4cc9f0", "264653 2a9d8f e9c46a f4a261 e76f51",
+  "ff6d00 ffb600 240046 7b2cbf e0aaff", "003049 d62828 f77f00 fcbf49 eae2b7", "06d6a0 118ab2 073b4c ffd166 ef476f", "0b132b 5bc0be ff9f1c e71d36 fdfffc"]
+  .map(p => p.split(" ").map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))));
+const TAU = 2 * Math.PI, k255 = x => Math.max(0, Math.min(255, Math.round(x)));
+const css = (f, a = 1) => `rgba(${f.map(k255)},${a})`;
+const hell = (f, q) => (q >= 1 ? f.map(x => x * q + (q - 1) * 40) : f.map(x => x * q));
+const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const farbe = (z, p, s = 18) => z.wahl(p).map(x => x + z.ganz(-s, s));
+const kreis = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); };
+const vieleck = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+
+const ARTEN = {
+  Farbwirbel(c, z, p, b, h) {
+    const w = Math.floor(b / 9), v = Math.floor(h / 9), kl = document.createElement("canvas"); kl.width = w; kl.height = v;
+    const k = kl.getContext("2d"), d = k.createImageData(w, v), u = [...Array(6)].map(() => z.bereich(0, 7)), s1 = z.bereich(2.2, 3.6), s2 = z.bereich(1.4, 2.6);
+    for (let y = 0; y < v; y++) for (let x = 0; x < w; x++) {
+      const a = x / w * 3, e = y / w * 2.4;
+      const q = Math.sin(a * 1.7 + u[0] + s1 * Math.sin(e * 1.1 + u[1])) + Math.cos(e * 1.4 + u[2] + s2 * Math.sin(a * 1.3 + u[3]));
+      const g = Math.sin(a + q * 1.6 + u[4]) + Math.cos(e * 1.2 - q * 1.3 + u[5]), n = ((g + q + 4) / 8 * 9) % 5, i = Math.floor(n), t = n - i;
+      d.data.set([...mix(p[i % 5], p[(i + 1) % 5], t * t * (3 - 2 * t)).map(k255), 255], (y * w + x) * 4);
+    }
+    k.putImageData(d, 0, 0); c.imageSmoothingQuality = "high"; c.drawImage(kl, 0, 0, b, h);
+  },
+  Kristall(c, z, p, b, h) {
+    const sp = 9, ze = Math.round(9 * h / b), q = [], m = p.map(f => [z.bereich(0, b), z.bereich(0, h), f]);
+    for (let y = 0; y <= ze; y++) q.push([...Array(sp + 1).keys()].map(x => [b * (x + (x > 0 && x < sp ? z.bereich(-.36, .36) : 0)) / sp, h * (y + (y > 0 && y < ze ? z.bereich(-.36, .36) : 0)) / ze]));
+    for (let y = 0; y < ze; y++) for (let x = 0; x < sp; x++) {
+      const a = q[y][x], d = q[y][x + 1], e = q[y + 1][x + 1], f = q[y + 1][x];
+      for (const t of z.zahl() < .5 ? [[a, d, e], [a, e, f]] : [[a, d, f], [d, e, f]]) {
+        const ox = (t[0][0] + t[1][0] + t[2][0]) / 3, oy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+        const g = m.map(([u, v]) => (1 + ((ox - u) ** 2 + (oy - v) ** 2) / (b * .2) ** 2) ** -3), s = g.reduce((i, j) => i + j);
+        const fa = css(hell([0, 1, 2].map(i => m.reduce((n, [, , r], j) => n + r[i] * g[j], 0) / s), z.bereich(.72, 1.4)));
+        vieleck(c, t); c.fillStyle = c.strokeStyle = fa; c.lineWidth = 1.5; c.fill(); c.stroke();
+      }
+    }
+  },
+  Ringe(c, z, p, b, h) {
+    c.fillStyle = css(hell(farbe(z, p), .55)); c.fillRect(0, 0, b, h);
+    for (let i = 0; i < 26; i++) {
+      const x = z.bereich(0, b), y = z.bereich(0, h), r = z.bereich(.12, .42) * b, n = z.ganz(3, 7);
+      for (let j = 0; j < n; j++) { c.fillStyle = css(farbe(z, p), z.bereich(.68, 1)); kreis(c, x, y, r * (1 - j / n)); c.fill(); }
+    }
+  },
+  Bauhaus(c, z, p, b, h) {
+    const k = b / 6;
+    for (let y = 0; y < Math.ceil(h / k); y++) for (let x = 0; x < 6; x++) {
+      const [f, g, e] = z.probe(p, 3);
+      c.save(); c.translate(x * k + k / 2, y * k + k / 2); c.rotate(Math.PI / 2 * z.ganz(0, 3));
+      c.beginPath(); c.rect(-k / 2 - .5, -k / 2 - .5, k + 1, k + 1); c.clip();
+      const l = c.createLinearGradient(-k / 2, -k / 2, k / 2, k / 2); l.addColorStop(0, css(hell(f, z.bereich(1, 1.2)))); l.addColorStop(1, css(hell(f, z.bereich(.8, 1))));
+      c.fillStyle = l; c.fillRect(-k / 2 - 1, -k / 2 - 1, k + 2, k + 2); c.fillStyle = css(g);
+      const art = z.ganz(0, 5), dann = () => (c.fillStyle = css(e));
+      if (art === 0) { kreis(c, -k / 2, -k / 2, k); c.fill(); dann(); kreis(c, -k / 2, -k / 2, k * .55); c.fill(); }
+      else if (art === 1) for (let i = 0; i < 3; i++) c.fillRect(-k / 2, -k / 2 + k * (i * 2 + .5) / 6, k, k / 7);
+      else if (art === 2) { kreis(c, 0, 0, k * .36); c.fill(); dann(); c.beginPath(); c.arc(0, 0, k * .36, Math.PI, 0); c.fill(); }
+      else if (art === 3) { vieleck(c, [[-k / 2, -k / 2], [k / 2, -k / 2], [-k / 2, k / 2]]); c.fill(); dann(); kreis(c, k * .2, k * .2, k * .15); c.fill(); }
+      else if (art === 4) { kreis(c, 0, -k / 2, k / 2); c.fill(); dann(); kreis(c, 0, k / 2, k / 2); c.fill(); }
+      else for (let i = 0; i < 9; i++) { kreis(c, k * (i % 3 - 1) * .3, k * (Math.floor(i / 3) - 1) * .3, k * .09); c.fill(); }
+      c.restore();
+    }
+  },
+  Kritzel(c, z, p, b, h) {
+    c.fillStyle = z.zahl() < .5 ? "#fbf6ea" : "#14131f"; c.fillRect(0, 0, b, h); c.lineCap = c.lineJoin = "round";
+    for (let i = 0; i < 34; i++) {
+      const l = new Path2D(); let x = z.bereich(-.1, 1.1) * b, y = z.bereich(-.1, 1.1) * h, w = z.bereich(0, 7); l.moveTo(x, y);
+      for (let j = z.ganz(3, 7); j > 0; j--) {
+        const r = z.bereich(.15, .45) * b, w2 = w + z.bereich(-2.6, 2.6), u = x + r * Math.cos(w), v = y + r * Math.sin(w), ex = u + r * Math.cos(w2), ey = v + r * Math.sin(w2);
+        l.bezierCurveTo(u, v, (u + ex) / 2 + z.bereich(-r, r) * .6, (v + ey) / 2 + z.bereich(-r, r) * .6, ex, ey); x = ex; y = ey; w = w2;
+      }
+      const s = z.bereich(.012, .05) * b, f = farbe(z, p);
+      for (const [q, d] of [[hell(f, .6), s + b * .007], [f, s], [hell(f, 1.4), s * .22]]) { c.strokeStyle = css(q); c.lineWidth = d; c.setLineDash(d < s && i % 3 === 0 ? [.1, d * 2.2] : []); c.stroke(l); }
+      c.setLineDash([]);
+    }
+  },
+  Wellen(c, z, p, b, h) {
+    c.fillStyle = css(z.wahl(p)); c.fillRect(0, 0, b, h); c.lineCap = "round";
+    for (let i = 0; i < 13; i++) {
+      const y0 = h * (i - .4) / 13, a = [0, 1].map(() => [z.bereich(.02, .05) * h, z.bereich(.7, 2.6), z.bereich(0, 7)]);
+      const X = [...Array(81).keys()].map(j => b * j / 80), y = x => y0 + a.reduce((s, [q, k, u]) => s + q * Math.sin(x / b * TAU * k + u), 0), f = farbe(z, p);
+      vieleck(c, [...X.map(x => [x, y(x)]), [b, h], [0, h]]);
+      const g = c.createLinearGradient(0, 0, b, 0); g.addColorStop(0, css(f)); g.addColorStop(1, css(farbe(z, p))); c.fillStyle = g; c.fill();
+      c.strokeStyle = css(hell(f, .6)); c.lineWidth = b * .005; c.stroke();
+      const art = z.ganz(0, 2); c.strokeStyle = css(hell(farbe(z, p), 1.25));
+      if (art < 2) for (let j = 1; j < 4; j++) { c.beginPath(); X.forEach((x, n) => c[n ? "lineTo" : "moveTo"](x, y(x) + j * h * .017)); c.lineWidth = b * (art ? .017 : .006); c.setLineDash(art ? [.1, b * .037] : []); c.stroke(); }
+      c.setLineDash([]);
+    }
+  },
+  Strahlen(c, z, p, b, h) {
+    const r = [[0, 0, b, h]];
+    for (let i = 0; i < 9; i++) {
+      r.sort((u, v) => v[2] * v[3] - u[2] * u[3]); const [x, y, w, v] = r.shift(), t = z.bereich(.35, .65);
+      r.push(...(w > v ? [[x, y, w * t, v], [x + w * t, y, w * (1 - t), v]] : [[x, y, w, v * t], [x, y + v * t, w, v * (1 - t)]]));
+    }
+    for (const [x, y, w, v] of r) {
+      c.save(); c.beginPath(); c.rect(x, y, w, v); c.clip();
+      const mx = x + w * z.bereich(.1, .9), my = y + v * z.bereich(.1, .9), n = 2 * z.ganz(7, 13), w0 = z.bereich(0, 7), l = b + h, f = z.probe(p, 3);
+      for (let i = 0; i < n; i++) { const u = w0 + TAU * i / n, q = w0 + TAU * (i + 1.02) / n; vieleck(c, [[mx, my], [mx + l * Math.cos(u), my + l * Math.sin(u)], [mx + l * Math.cos(q), my + l * Math.sin(q)]]); c.fillStyle = css(hell(f[i % 2], z.bereich(.88, 1.15))); c.fill(); }
+      for (let k = 4; k > 0; k--) { c.fillStyle = css(f[k % 2 ? 2 : 0]); kreis(c, mx, my, b * .022 * k); c.fill(); }
+      c.restore(); c.strokeStyle = "#15151c"; c.lineWidth = b * .008; c.strokeRect(x, y, w, v);
+    }
+  },
+  Blasen(c, z, p, b, h) {
+    c.fillStyle = css(hell(farbe(z, p), .38)); c.fillRect(0, 0, b, h); const l = [];
+    for (const [r0, n] of [[.17, 40], [.1, 160], [.06, 500], [.032, 1400], [.018, 2500]]) for (let i = 0; i < n; i++) {
+      const x = z.bereich(0, b), y = z.bereich(0, h), r = r0 * b * z.bereich(.8, 1.2);
+      if (!l.every(([u, v, s]) => Math.hypot(x - u, y - v) > r + s)) continue;
+      l.push([x, y, r]); const f = farbe(z, p), g = c.createRadialGradient(x - r * .35, y - r * .4, 0, x, y, r);
+      g.addColorStop(0, css(hell(f, 1.8))); g.addColorStop(.45, css(f)); g.addColorStop(1, css(hell(f, .47))); c.fillStyle = g; kreis(c, x, y, r); c.fill();
+      if (r > .05 * b) { c.lineWidth = r * .14; const w = z.bereich(0, 7); for (let j = 0; j < 4; j++) { c.strokeStyle = css(z.wahl(p), .5); c.beginPath(); c.arc(x, y, r * .68, w + j * TAU / 4, w + (j + .9) * TAU / 4); c.stroke(); } }
+    }
+  },
+};
+
+const MUSTER = Object.keys(ARTEN);
+
+function zeichneMuster(art, startwert, breite = 1280, hoehe = 1600) {
+  const l = document.createElement("canvas"); l.width = breite; l.height = hoehe;
+  const c = l.getContext("2d"), z = new Zufall(startwert);
+  c.scale(breite / 1600, breite / 1600);
+  ARTEN[art](c, z, z.wahl(PALETTEN), 1600, 1600 * hoehe / breite);
+  return l;
+}
+
+return { MUSTER, zeichneMuster };
+})();
+MODUL.motive = (() => {
+// Von web_bauen.py erzeugt.
+const MOTIVE = ["Ballonnacht", "Ballons", "Bergsee", "Buntglas", "Drache", "Herbstwald", "Kaffeehaus", "Leuchtturm", "Nachtstadt", "Obstmarkt", "Papageien", "Schmetterlinge", "Unterwasser", "Weltall"];
+
+return { MOTIVE };
+})();
+MODUL.speicher = (() => {
+// Dauerhafte Ablage im Browser: Optionen in localStorage, Puzzles samt Bild in IndexedDB.
+const warte = a => new Promise((ja, nein) => { a.onsuccess = () => ja(a.result); a.onerror = () => nein(a.error); });
+let db = null;
+function oeffne() {
+  return new Promise((ja, nein) => {
+    // Manche iOS-Fassungen antworten beim ersten Öffnen nie; das Spiel soll dann trotzdem starten.
+    setTimeout(() => nein(new Error("Speicher antwortet nicht")), 3000);
+    const a = indexedDB.open("woku-puzzle", 1);
+    a.onupgradeneeded = () => { a.result.createObjectStore("spiele", { keyPath: "id" }); a.result.createObjectStore("laufend"); };
+    a.onsuccess = () => ja(a.result);
+    a.onerror = () => nein(a.error);
+  });
+}
+async function lager(modus, name = "spiele") {
+  if (!db) db = oeffne().catch(f => { db = null; throw f; });
+  try { return (await db).transaction(name, modus).objectStore(name); }
+  catch (f) { db = null; throw f; }          // iOS schließt die Verbindung manchmal im Hintergrund
+}
+const spiele = {
+  liste: async () => (await warte((await lager("readonly")).getAll())).sort((a, b) => b.zeit - a.zeit),
+  lade: async id => warte((await lager("readonly")).get(id)),
+  schreibe: async e => warte((await lager("readwrite")).put(e)),
+  loesche: async id => warte((await lager("readwrite")).delete(id)),
+};
+const laufend = {
+  lade: async k => warte((await lager("readonly", "laufend")).get(k)),
+  schreibe: async (k, w) => warte((await lager("readwrite", "laufend")).put(w, k)),
+};
+function optionen() { try { return JSON.parse(localStorage.getItem("woku-puzzle")) || {}; } catch (f) { return {}; } }
+function merkeOptionen(o) { try { localStorage.setItem("woku-puzzle", JSON.stringify(o)); } catch (f) { /* dann eben nur für jetzt */ } }
+
+return { spiele, laufend, optionen, merkeOptionen };
+})();
+MODUL.puzzle = (() => {
+// Der Puzzletisch: Zeichnen, Zeigereingabe (Maus, Finger, Stift) und Automatik.
+const { ABLAGEN, drehe } = MODUL.logik;
+const { Baumeister } = MODUL.baumeister;
+
+const TISCHE = { "Filz grün": "#2f5d46", "Filz blau": "#2c4a66", Holz: "#8a6847", Anthrazit: "#34363b", Hell: "#c9c5bb" };
+const GUT = "#35d07f", SCHLECHT = "#ff4b4b";
+const flaeche = (b, h) => { const l = document.createElement("canvas"); l.width = Math.max(1, Math.round(b)); l.height = Math.max(1, Math.round(h)); return l; };
+const messen = flaeche(1, 1).getContext("2d");
+
+function umriss(schnitt, nr) {
+  const p = new Path2D(); let k = [1e9, 1e9, -1e9, -1e9], erste = true;
+  for (const kante of schnitt.umriss(nr)) {
+    if (erste) { p.moveTo(...kante[0]); erste = false; }
+    if (kante.length === 2) p.lineTo(...kante[1]);
+    else for (const i of [1, 4, 7]) p.bezierCurveTo(...kante[i], ...kante[i + 1], ...kante[i + 2]);
+    for (const [x, y] of kante) k = [Math.min(k[0], x), Math.min(k[1], y), Math.max(k[2], x), Math.max(k[3], y)];
+  }
+  p.closePath();
+  return [p, k];
+}
+
+class Teilebilder {
+  constructor(schnitt, bild) {
+    this.schnitt = schnitt; this.bild = bild; this.teile = new Map(); this.schatten = new Map();
+    const r = Math.ceil(schnitt.zelle * 0.05) + 2;
+    this.pfade = []; this.kaesten = [];
+    for (let i = 0; i < schnitt.spalten * schnitt.zeilen; i++) {
+      const [p, k] = umriss(schnitt, i);
+      this.pfade.push(p); this.kaesten.push([Math.floor(k[0]) - r, Math.floor(k[1]) - r, Math.ceil(k[2]) + r, Math.ceil(k[3]) + r]);
+    }
+  }
+  _maske(nr) {
+    const [x0, y0, x1, y1] = this.kaesten[nr], l = flaeche(x1 - x0, y1 - y0), c = l.getContext("2d");
+    c.translate(-x0, -y0); c.fill(this.pfade[nr]);
+    return l;
+  }
+  teil(nr, drehung) {                       // Licht kommt auch nach dem Drehen von links oben
+    const s = nr * 4 + drehung;
+    if (this.teile.has(s)) return this.teile.get(s);
+    const m = this._maske(nr), l = flaeche(m.width, m.height), c = l.getContext("2d"), [x0, y0] = this.kaesten[nr], h = flaeche(m.width, m.height), k = h.getContext("2d");
+    c.drawImage(m, 0, 0); c.globalCompositeOperation = "source-in"; c.drawImage(this.bild, -x0, -y0); c.globalCompositeOperation = "source-atop";
+    const d = Math.max(1, this.schnitt.zelle * 0.022);
+    for (const [st, a] of [[d, .24], [d / 2, .35]]) for (const [v, f] of [[1, `rgba(255,255,255,${a})`], [-1, `rgba(0,0,0,${a + .06})`]]) {
+      const [dx, dy] = drehe(v * st, v * st, -drehung);
+      k.globalCompositeOperation = "copy"; k.drawImage(m, 0, 0);
+      k.globalCompositeOperation = "destination-out"; k.drawImage(m, dx, dy);
+      k.globalCompositeOperation = "source-in"; k.fillStyle = f; k.fillRect(0, 0, h.width, h.height);
+      c.drawImage(h, 0, 0);
+    }
+    this.teile.set(s, l);
+    return l;
+  }
+  schattenbild(nr) {
+    if (!this.schatten.has(nr)) {
+      const m = this._maske(nr), f = Math.max(2, this.schnitt.zelle * 0.05), l = flaeche(m.width / f, m.height / f), c = l.getContext("2d");
+      c.imageSmoothingQuality = "high"; c.drawImage(m, 0, 0, l.width, l.height); c.globalCompositeOperation = "source-in"; c.fillStyle = "rgba(0,0,0,.5)"; c.fillRect(0, 0, l.width, l.height);
+      this.schatten.set(nr, l);
+    }
+    return this.schatten.get(nr);
+  }
+  trifft(nr, x, y) { return messen.isPointInPath(this.pfade[nr], x, y); }
+}
+
+class Puzzletisch {
+  // melde: stand, verbunden, geloest, innenteil, ablageBei(x, y), ziel(nr), automatikEnde
+  constructor(canvas, melde) {
+    Object.assign(this, { canvas, c: canvas.getContext("2d"), melde, spiel: null, sicht: { x: 0, y: 0, f: 1 }, zeiger: new Map() });
+    Object.assign(this, { untergrund: false, nurRand: false, herausnehmen: false, pruefen: "wunsch", gesperrt: false, tempo: 2, laeuft: false });
+    this.erlaubt = g => !this.nurRand || g.teile.size > 1 || this.spiel.hatRand(g);
+    this.ruhe = flaeche(1, 1); this.ruheOk = false; this.oben = 0; this.zug = null; this.leuchtet = new Set(); this.geprueft = new Map();
+    this.setzeTisch("Filz grün");
+    canvas.addEventListener("pointerdown", e => this._runter(e));
+    canvas.addEventListener("pointermove", e => this._bewegt(e));
+    for (const n of ["pointerup", "pointercancel"]) canvas.addEventListener(n, e => this._hoch(e));
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    canvas.addEventListener("wheel", e => { e.preventDefault(); if (this.spiel) this.zoome(1.0016 ** -(e.deltaY * (e.deltaMode ? 30 : 1)), ...this._ort(e)); }, { passive: false });
+    if (window.ResizeObserver) new ResizeObserver(() => this.groesse()).observe(canvas); else addEventListener("resize", () => this.groesse());
+  }
+  // --------------------------------------------------------------- Aufbau, Sicht
+  setzeTisch(name) {
+    const k = flaeche(256, 256), c = k.getContext("2d"), r = Math.random;
+    c.fillStyle = TISCHE[name] || TISCHE["Filz grün"]; c.fillRect(0, 0, 256, 256);
+    if (name === "Holz") for (let i = 0; i < 230; i++) { c.fillStyle = `rgba(40,20,5,${.02 + r() * .08})`; c.fillRect(0, r() * 256 | 0, 256, 1 + (r() * 3 | 0)); }
+    else for (let i = 0; i < 9000; i++) { c.fillStyle = r() < .5 ? `rgba(255,255,255,${.015 + r() * .04})` : `rgba(0,0,0,${.02 + r() * .05})`; c.fillRect(r() * 256 | 0, r() * 256 | 0, 1 + (r() * 2 | 0), 1); }
+    this.kachel = this.c.createPattern(k, "repeat"); this.neu();
+  }
+  lade(spiel, bild) {
+    this.stopp();
+    Object.assign(this, { spiel, bild, bilder: new Teilebilder(spiel.schnitt, bild), zug: null, oben: 0 });
+    this.leuchtet.clear(); this.geprueft.clear();
+    for (const g of spiel.gruppen.values()) this._ebene(g);
+    this.groesse(); this.einpassen(spiel.fertig);
+  }
+  groesse() {
+    const r = this.canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const b = Math.round(r.width * this.dpr), h = Math.round(r.height * this.dpr);
+    if (this.canvas.width === b && this.canvas.height === h) return;
+    const vor = [this.b, this.h];
+    this.canvas.width = this.ruhe.width = b; this.canvas.height = this.ruhe.height = h;
+    this.b = r.width; this.h = r.height;
+    if (vor[0]) { this.sicht.x += (this.b - vor[0]) / 2; this.sicht.y += (this.h - vor[1]) / 2; }
+    this.neu();
+  }
+  neu() { this.ruheOk = false; this.male(); }
+  male() { if (!this._bestellt) { this._bestellt = true; requestAnimationFrame(() => { this._bestellt = false; if (this.spiel && this.b) this._zeichne(); }); } }
+  _ebene(g) { g.z = -g.teile.size * 1e6 + ++this.oben; }
+  sichtbar(g) { return !g.ablage && this.erlaubt(g); }
+  reihe() { return [...this.spiel.gruppen.values()].filter(g => this.sichtbar(g)).sort((a, b) => a.z - b.z); }
+  welt(x, y) { const s = this.sicht; return [(x - s.x) / s.f, (y - s.y) / s.f]; }
+  zoome(q, x = this.b / 2, y = this.h / 2) {
+    const s = this.sicht, [x0, y0, x1, y1] = this.spiel.tisch();
+    const f = Math.min(Math.max(s.f * q, 0.6 * Math.min(this.b / (x1 - x0), this.h / (y1 - y0))), Math.max(3, 260 / this.spiel.schnitt.zelle));
+    const [wx, wy] = this.welt(x, y);
+    s.f = f; s.x = x - wx * f; s.y = y - wy * f;
+    this.schiebe(0, 0);
+  }
+  schiebe(dx, dy) {                         // etwas vom Tisch bleibt immer im Bild
+    const s = this.sicht, [x0, y0, x1, y1] = this.spiel.tisch(), rx = this.b * .2, ry = this.h * .2;
+    s.x = Math.min(Math.max(s.x + dx, rx - x1 * s.f), this.b - rx - x0 * s.f);
+    s.y = Math.min(Math.max(s.y + dy, ry - y1 * s.f), this.h - ry - y0 * s.f);
+    this.neu();
+  }
+  einpassen(nurBild = false) {
+    if (!this.b) return;
+    let [x0, y0, x1, y1] = this.spiel.rahmen(); const d = this.spiel.schnitt.zelle * .35;
+    if (!nurBild) for (const g of this.spiel.gruppen.values()) if (this.sichtbar(g)) { const k = this.spiel.kasten(g); x0 = Math.min(x0, k[0]); y0 = Math.min(y0, k[1]); x1 = Math.max(x1, k[2]); y1 = Math.max(y1, k[3]); }
+    this._zeige(x0 - d, y0 - d, x1 + d, y1 + d);
+  }
+  _zeige(x0, y0, x1, y1) {
+    const f = Math.min(this.b / (x1 - x0), this.h / (y1 - y0), 3);
+    this.sicht = { f, x: this.b / 2 - (x0 + x1) / 2 * f, y: this.h / 2 - (y0 + y1) / 2 * f };
+    this.neu();
+  }
+  // ------------------------------------------------------------------- Zeichnen
+  _lage(c, g) {
+    const v = g.zeig || g, w = g.drehung * Math.PI / 2 + (g.zeig ? g.zeig.w : 0), s = this.sicht, q = s.f * this.dpr;
+    c.setTransform(q * Math.cos(w), q * Math.sin(w), -q * Math.sin(w), q * Math.cos(w), (v.x * s.f + s.x) * this.dpr, (v.y * s.f + s.y) * this.dpr);
+  }
+  _gruppe(c, g, gehoben) {
+    this._lage(c, g);
+    const b = this.bilder, z = b.schnitt.zelle, [dx, dy] = drehe(z * (gehoben ? .075 : .025), z * (gehoben ? .075 : .025), -g.drehung), m = c.getTransform();
+    const teile = [...g.teile].filter(t => {        // nur, was im Fenster liegt
+      const k = b.kaesten[t], x = (k[0] + k[2]) / 2, y = (k[1] + k[3]) / 2, r = (k[2] - k[0] + k[3] - k[1]) * .6 * this.sicht.f * this.dpr;
+      const px = m.a * x + m.c * y + m.e, py = m.b * x + m.d * y + m.f;
+      return px > -r && py > -r && px < c.canvas.width + r && py < c.canvas.height + r;
+    });
+    for (const t of teile) { const k = b.kaesten[t]; c.drawImage(b.schattenbild(t), k[0] + dx, k[1] + dy, k[2] - k[0], k[3] - k[1]); }
+    for (const t of teile) { const k = b.kaesten[t]; c.drawImage(b.teil(t, g.drehung), k[0], k[1]); }
+  }
+  _zeichne() {
+    const hand = this.zug ? this.zug.g : this.hand, s = this.sicht;
+    if (!this.ruheOk) {
+      const c = this.ruhe.getContext("2d");
+      c.setTransform(this.dpr, 0, 0, this.dpr, s.x % 256 * this.dpr, s.y % 256 * this.dpr);
+      c.fillStyle = this.kachel; c.fillRect(-256, -256, this.b + 512, this.h + 512);
+      c.setTransform(s.f * this.dpr, 0, 0, s.f * this.dpr, s.x * this.dpr, s.y * this.dpr);
+      const { breite: b, hoehe: h } = this.spiel.schnitt;
+      c.fillStyle = "rgba(0,0,0,.14)"; c.fillRect(0, 0, b, h);
+      if (this.untergrund) { c.globalAlpha = .28; c.drawImage(this.bild, 0, 0); c.globalAlpha = 1; }
+      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5 / s.f; c.strokeRect(0, 0, b, h);
+      for (const g of this.reihe()) if (g !== hand) this._gruppe(c, g, false);
+      this.ruheOk = true; this.ruheHand = hand;
+    }
+    const c = this.c;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.ruhe, 0, 0);
+    if (hand) this._gruppe(c, hand, true);
+    const rahmen = (teile, wie) => { for (const t of teile) { const g = this.spiel.gruppe(t); if (g && this.sichtbar(g)) { this._lage(c, g); wie(t); } } };
+    c.lineJoin = "round";
+    rahmen(this.leuchtet, t => { c.fillStyle = "rgba(255,235,120,.25)"; c.fill(this.bilder.pfade[t]); c.strokeStyle = "#ffe14d"; c.lineWidth = 3 / s.f; c.stroke(this.bilder.pfade[t]); });
+    rahmen(this.geprueft.keys(), t => { for (const [f, b] of [["rgba(0,0,0,.6)", 7], [this.geprueft.get(t) ? GUT : SCHLECHT, 4.5]]) { c.strokeStyle = f; c.lineWidth = b / s.f; c.stroke(this.bilder.pfade[t]); } });
+  }
+  // --------------------------------------------------------------------- Zeiger
+  _ort(e) { const r = this.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  finde(x, y, umkreis = 0) {
+    const gr = this.reihe().reverse(), s = this.spiel.schnitt, proben = [[0, 0]];
+    if (umkreis) for (const r of [umkreis / 2, umkreis]) for (let w = 0; w < 8; w++) proben.push([r * Math.cos(w * Math.PI / 4), r * Math.sin(w * Math.PI / 4)]);
+    for (const [px, py] of proben) {
+      const [wx, wy] = this.welt(x + px, y + py);
+      for (const g of gr) {
+        const [lx, ly] = drehe(wx - g.x, wy - g.y, -g.drehung), sp = Math.floor(lx / s.tb), ze = Math.floor(ly / s.th);
+        for (let z = Math.max(0, ze - 1); z <= Math.min(s.zeilen - 1, ze + 1); z++) for (let q = Math.max(0, sp - 1); q <= Math.min(s.spalten - 1, sp + 1); q++) {
+          const t = z * s.spalten + q;
+          if (g.teile.has(t) && this.bilder.trifft(t, lx, ly)) return [g, t];
+        }
+      }
+    }
+    return [null, null];
+  }
+  _runter(e) {
+    if (!this.spiel) return;
+    e.preventDefault();
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* künstliche Ereignisse */ }
+    const [x, y] = this._ort(e);
+    if (e.pointerType === "mouse" && e.button === 2) { this._drehwunsch(x, y); return; }
+    if (e.pointerType === "mouse" && e.altKey) { this.pruefe(x, y); return; }
+    this.zeiger.set(e.pointerId, [x, y]);
+    clearTimeout(this._lang);
+    if (this.zeiger.size === 2) { this._ablegen(null); this.schub = null; this.zwei = null; this.zweiAktiv = true; return; }
+    if (this.zeiger.size > 2 || this.zweiAktiv) return;
+    this.start = [x, y]; this.finger = e.pointerType !== "mouse"; this.geprueftJetzt = false;
+    this._lang = setTimeout(() => { this.geprueftJetzt = true; this.pruefe(x, y); }, 550);
+    const [g, teil] = this.gesperrt ? [null, null] : this.finde(x, y, this.finger ? 14 : 0);
+    if (!g) { this.schub = [x, y]; return; }
+    const heraus = (this.herausnehmen || e.ctrlKey || e.metaKey) && g.teile.size > 1;
+    this.zug = { g, letzter: this.welt(x, y), bewegt: false, heraus: heraus ? teil : null };
+    if (heraus) this.leuchtet = new Set([teil]);
+    this.neu();
+  }
+  _bewegt(e) {
+    if (!this.zeiger.has(e.pointerId)) return;
+    const [x, y] = this._ort(e); this.zeiger.set(e.pointerId, [x, y]);
+    if (this.zweiAktiv) {
+      if (this.zeiger.size < 2) return;
+      const [a, b] = [...this.zeiger.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
+      if (this.zwei) { this.schiebe(m[0] - this.zwei[0], m[1] - this.zwei[1]); this.zoome(d / this.zwei[2], ...m); }
+      this.zwei = [...m, d];
+      return;
+    }
+    const weit = Math.hypot(x - this.start[0], y - this.start[1]) >= 7;
+    if (weit) clearTimeout(this._lang);
+    if (this.schub) { this.schiebe(x - this.schub[0], y - this.schub[1]); this.schub = [x, y]; return; }
+    const z = this.zug;
+    if (!z || (!z.bewegt && !weit)) return;
+    z.bewegt = true;
+    if (z.heraus !== null) {
+      const t = z.heraus; z.heraus = null; this.leuchtet.clear();
+      for (const g of this.spiel.loese(t)) this._ebene(g);
+      z.g = this.spiel.gruppe(t);
+      if (this.nurRand && !this.spiel.istRand(t)) this.melde.innenteil();
+      this.neu();
+    }
+    const w = this.welt(x, y); z.g.x += w[0] - z.letzter[0]; z.g.y += w[1] - z.letzter[1]; z.letzter = w;
+    this.melde.ziel(this.melde.ablageBei(e.clientX, e.clientY));
+    this.male();
+  }
+  _hoch(e) {
+    clearTimeout(this._lang);
+    if (!this.zeiger.delete(e.pointerId)) return;
+    if (this.zweiAktiv) { this.zwei = null; if (!this.zeiger.size) this.zweiAktiv = false; return; }
+    this.schub = null;
+    this._ablegen(e.type === "pointerup" ? e : null);
+  }
+  _ablegen(e) {
+    const z = this.zug;
+    if (!z) return;
+    this.zug = null; this.melde.ziel(0);
+    if (z.heraus !== null) { this.leuchtet.clear(); this.neu(); return; }
+    this._ebene(z.g); this.neu();
+    if (!z.bewegt) { if (e && this.finger && !this.geprueftJetzt && this.spiel.drehen) this.dreheG(z.g); return; }
+    const nr = e ? this.melde.ablageBei(e.clientX, e.clientY) : 0;
+    if (nr) { z.g.ablage = nr; this.melde.stand(true); return; }
+    const teil = z.g.nr;
+    this.spiel.halteAmTisch(z.g); this.rasteEin(z.g);
+    if (this.pruefen === "ablegen" && !this.spiel.fertig) { const g = this.spiel.gruppe(teil); if (g.teile.size > 1 || this.imRahmen(g)) this.markiere([teil]); }
+  }
+  dreheG(g) { this.spiel.dreheGruppe(g); this.neu(); if (!this.zug) this.rasteEin(g); }
+  _drehwunsch(x, y) {
+    if (!this.spiel.drehen || this.gesperrt) return;
+    if (this.zug) { if (this.zug.heraus === null) { this.spiel.dreheGruppe(this.zug.g, this.zug.letzter); this.zug.bewegt = true; this.male(); } }
+    else { const [g] = this.finde(x, y); if (g) this.dreheG(g); }
+  }
+  rasteEin(g) {
+    const zelle = this.spiel.schnitt.zelle, tol = Math.min(Math.max(.17 * zelle, 9 / this.sicht.f), .3 * zelle), meine = new Set(g.teile);
+    const [neu, weg] = this.spiel.verbinde(g, tol, this.untergrund, this.erlaubt);
+    this.neu();
+    if (weg.length) { this._ebene(neu); this._leuchte(meine, 260); }
+    this.melde.stand(true);
+    if (weg.length && this.spiel.fertig) { neu.x = neu.y = neu.drehung = 0; this.leuchtet.clear(); this.einpassen(true); this.melde.geloest(); }
+  }
+  _leuchte(teile, ms) { clearTimeout(this._licht); this.leuchtet = new Set(teile); this._licht = setTimeout(() => { this.leuchtet.clear(); this.male(); }, ms); this.male(); }
+  // -------------------------------------------------------- Prüfrahmen, Hilfen
+  istRichtig(g) { return g.teile.size > 1 || (g.drehung === 0 && Math.hypot(g.x, g.y) <= .3 * this.spiel.schnitt.zelle); }
+  imRahmen(g) { const [x, y] = this.spiel.zentrum(g), s = this.spiel.schnitt; return x > -.4 * s.tb && x < s.breite + .4 * s.tb && y > -.4 * s.th && y < s.hoehe + .4 * s.th; }
+  markiere(teile) {
+    clearTimeout(this._pruef); this.geprueft = new Map(teile.map(t => [t, this.istRichtig(this.spiel.gruppe(t))]));
+    this._pruef = setTimeout(() => { this.geprueft.clear(); this.male(); }, 2500); this.male();
+  }
+  pruefe(x, y) {
+    if (this.pruefen === "aus" || this.gesperrt) return;
+    const [g, t] = this.finde(x, y, 10);
+    this.markiere(g ? [t] : this.reihe().filter(h => h.teile.size === 1 && this.imRahmen(h)).map(h => h.nr));
+  }
+  raeumeAuf() { this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt); this.einpassen(); this.melde.stand(true); }
+  ausAblage(nr) {
+    const h = this.spiel.ausAblage(nr, this.welt(this.b / 2, this.h / 2));
+    h.forEach(g => this._ebene(g)); this.neu();
+    this._leuchte(h.flatMap(g => [...g.teile]), 1200); this.melde.stand(true);
+  }
+  tipp() {
+    const p = this.spiel.tipp(this.erlaubt);
+    if (!p) return false;
+    const k = p.map(t => this.spiel.gruppe(t)).map((g, i) => { const [x, y] = this.spiel.schnitt.mitte(p[i]), [a, b] = drehe(x, y, g.drehung); return [a + g.x, b + g.y]; });
+    const d = this.spiel.schnitt.zelle * 1.2, x0 = Math.min(k[0][0], k[1][0]) - d, x1 = Math.max(k[0][0], k[1][0]) + d, y0 = Math.min(k[0][1], k[1][1]) - d, y1 = Math.max(k[0][1], k[1][1]) + d;
+    const [a, b] = this.welt(0, 0), [u, v] = this.welt(this.b, this.h);
+    if (x0 < a || y0 < b || x1 > u || y1 > v) { if (x1 - x0 > u - a || y1 - y0 > v - b) this._zeige(x0, y0, x1, y1); else { this.sicht.x = this.b / 2 - (x0 + x1) / 2 * this.sicht.f; this.sicht.y = this.h / 2 - (y0 + y1) / 2 * this.sicht.f; this.neu(); } }
+    this._leuchte(p, 3000);
+    return true;
+  }
+  // ------------------------------------------------------------------- Automatik
+  automatik() {
+    if (this.laeuft || this.spiel.fertig) return;
+    for (let i = 1; i <= ABLAGEN; i++) if ([...this.spiel.gruppen.values()].some(g => g.ablage === i)) this.ausAblage(i);
+    this.zug = null; this.gesperrt = this.laeuft = true;
+    this.plan = new Baumeister(this.spiel, ...bildwerte(this.bild, this.spiel.schnitt)).schritte();
+    this.griff = this.hand = null; this._zuletzt = performance.now();
+    const takt = jetzt => { if (!this.laeuft) return; this.rechne(Math.min(.1, (jetzt - this._zuletzt) / 1000) * this.tempo, performance.now() + 14); this._zuletzt = jetzt; requestAnimationFrame(takt); };
+    requestAnimationFrame(takt);
+  }
+  stopp() {
+    if (!this.laeuft) return;
+    this.laeuft = this.gesperrt = false; this.plan.return();
+    if (this.hand) { const g = this.hand; delete g.zeig; this.spiel.halteAmTisch(g); this._lege(g); }
+    this.neu(); this.melde.automatikEnde();
+  }
+  rechne(sek, bis = Infinity) {
+    while (this.laeuft && sek > 0 && performance.now() < bis) {
+      if (!this.griff) {
+        const n = this.plan.next();
+        if (n.done) { this.hand = null; this.stopp(); return; }
+        this.griff = n.value; this._beginne();
+        if (!this.griff) continue;
+      }
+      const d = Math.min(sek, this.dauer - this.t); this.t += d; sek -= d;
+      const [art, g, a] = this.griff, t = this.dauer ? this.t / this.dauer : 1, s = t * t * t * (10 - 15 * t + 6 * t * t);
+      if (art === "zieh") { const b = 4 * s * (1 - s); g.x = this.von[0] + this.weg[0] * s + this.quer[0] * b; g.y = this.von[1] + this.weg[1] * s + this.quer[1] * b; }
+      if (art === "dreh") { const w = a * Math.PI / 2 * s, x = g.x - this.mitte[0], y = g.y - this.mitte[1]; g.zeig = { w, x: this.mitte[0] + x * Math.cos(w) - y * Math.sin(w), y: this.mitte[1] + x * Math.sin(w) + y * Math.cos(w) }; }
+      if (this.t >= this.dauer - 1e-9) { if (art === "dreh") { delete g.zeig; for (let i = 0; i < (a + 4) % 4; i++) this.spiel.dreheGruppe(g); } this.griff = null; }
+    }
+    this.male();
+  }
+  _beginne() {
+    const [art, g, a, b, bogen] = this.griff; this.t = 0;
+    if (art === "pause") this.dauer = g;
+    else if (art === "nimm") { this.hand = g; this.dauer = .1; this.ruheOk = false; }
+    else if (art === "dreh") { this.dauer = .2 + .08 * Math.abs(a); this.mitte = this.spiel.zentrum(g); }
+    else if (art === "zieh") { const [x, y] = this.spiel.zentrum(g), dx = a[0] - x, dy = a[1] - y; this.von = [g.x, g.y]; this.weg = [dx, dy]; this.quer = [-dy * bogen, dx * bogen]; this.dauer = b; }
+    else { this._lege(g); this.griff = null; }
+  }
+  _lege(g) { this.hand = null; this._ebene(g); this.rasteEin(g); }
+}
+
+function bildwerte(bild, s, k = 6) {
+  const l = flaeche(s.spalten * k, s.zeilen * k), c = l.getContext("2d", { willReadFrequently: true }), farben = [], detail = [];
+  c.imageSmoothingQuality = "high"; c.drawImage(bild, 0, 0, l.width, l.height);
+  const d = c.getImageData(0, 0, l.width, l.height).data;
+  for (let t = 0; t < s.spalten * s.zeilen; t++) {
+    const px = [];
+    for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const i = ((Math.floor(t / s.spalten) * k + y) * l.width + t % s.spalten * k + x) * 4; px.push([d[i], d[i + 1], d[i + 2]]); }
+    const m = [0, 1, 2].map(i => px.reduce((a, p) => a + p[i], 0) / px.length);
+    farben.push(m); detail.push(5 + Math.sqrt(px.reduce((a, p) => a + (p[0] - m[0]) ** 2 + (p[1] - m[1]) ** 2 + (p[2] - m[2]) ** 2, 0) / px.length));
+  }
+  return [farben, detail];
+}
+
+return { TISCHE, Puzzletisch };
+})();
+MODUL.tausch = (() => {
+// Das Brett des Bildertauschs: Zeichnen, Ziehen, Tipp, Lösung, Prüfrahmen.
+const RICHTUNGEN = [[0, -1], [1, 0], [0, 1], [-1, 0]];      // oben, rechts, unten, links
+
+class Tauschbrett {
+  // melde: zug, geloest, loesenEnde
+  constructor(canvas, melde) {
+    Object.assign(this, { canvas, c: canvas.getContext("2d"), melde, spiel: null, pruefen: "wunsch", versatz: new Map(), glanz: new Map(), geprueft: new Set(), zug: null, hinweis: null, traege: 75, loest: false });
+    canvas.addEventListener("pointerdown", e => this._runter(e));
+    canvas.addEventListener("pointermove", e => this._bewegt(e));
+    canvas.addEventListener("pointerup", e => this._hoch(e, true));
+    canvas.addEventListener("pointercancel", e => this._hoch(e, false));
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    if (window.ResizeObserver) new ResizeObserver(() => this.groesse()).observe(canvas); else addEventListener("resize", () => this.groesse());
+  }
+  lade(spiel, bild) {
+    this.halteAn(); clearTimeout(this._lang);
+    Object.assign(this, { spiel, bild, zug: null, hinweis: null });
+    this.versatz.clear(); this.glanz.clear(); this.geprueft.clear();
+    this.groesse(true);
+  }
+  groesse(immer) {
+    const r = this.canvas.getBoundingClientRect();
+    if (!r.width || !r.height || !this.spiel) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const b = Math.round(r.width * this.dpr), h = Math.round(r.height * this.dpr);
+    if (!immer && this.canvas.width === b && this.canvas.height === h) return;
+    this.canvas.width = b; this.canvas.height = h;
+    const rand = Math.min(14, r.width * .025), f = Math.min((r.width - 2 * rand) / this.bild.width, (r.height - 2 * rand) / this.bild.height);
+    this.bb = this.bild.width * f; this.bh = this.bild.height * f; this.x0 = (r.width - this.bb) / 2; this.y0 = (r.height - this.bh) / 2;
+    this.tb = this.bb / this.spiel.spalten; this.th = this.bh / this.spiel.zeilen;
+    this.pix = document.createElement("canvas"); this.pix.width = Math.round(this.bb * this.dpr); this.pix.height = Math.round(this.bh * this.dpr);
+    const p = this.pix.getContext("2d"); p.imageSmoothingQuality = "high"; p.drawImage(this.bild, 0, 0, this.pix.width, this.pix.height);
+    this.versatz.clear(); this.male();
+  }
+  male() { if (!this._bestellt) { this._bestellt = true; requestAnimationFrame(t => { this._bestellt = false; if (this.spiel && this.pix) this._zeichne(t); }); } }
+  ort(i) { return [this.x0 + (i % this.spiel.spalten) * this.tb, this.y0 + Math.floor(i / this.spiel.spalten) * this.th]; }
+  platzBei(x, y) {
+    const s = Math.floor((x - this.x0) / this.tb), z = Math.floor((y - this.y0) / this.th);
+    return s >= 0 && s < this.spiel.spalten && z >= 0 && z < this.spiel.zeilen ? z * this.spiel.spalten + s : null;
+  }
+  _form(i, x, y) {                           // Rundung und Fuge nur, wo nichts anschließt
+    const zu = RICHTUNGEN.map(r => this.spiel.verbunden(i, ...r)), a = zu.map(v => (v ? -.4 : 1.5)), r = Math.min(this.tb, this.th) * .09;
+    const eck = (p, q) => (zu[p] || zu[q] ? 0 : r), x0 = x + a[3], y0 = y + a[0], x1 = x + this.tb - a[1], y1 = y + this.th - a[2];
+    const [lo, ro, ru, lu] = [eck(3, 0), eck(0, 1), eck(1, 2), eck(2, 3)], p = new Path2D();
+    p.moveTo(x0 + lo, y0); p.lineTo(x1 - ro, y0); p.quadraticCurveTo(x1, y0, x1, y0 + ro); p.lineTo(x1, y1 - ru); p.quadraticCurveTo(x1, y1, x1 - ru, y1);
+    p.lineTo(x0 + lu, y1); p.quadraticCurveTo(x0, y1, x0, y1 - lu); p.lineTo(x0, y0 + lo); p.quadraticCurveTo(x0, y0, x0 + lo, y0);
+    return p;
+  }
+  _teil(i, dx, dy) {
+    // Bewusst Ausschneiden und drawImage: verschobene Füllmuster malt Safari auf iPad und iPhone nur teilweise.
+    const c = this.c, t = this.spiel.feld[i], [x, y] = this.ort(i), form = this._form(i, x + dx, y + dy);
+    const s = t % this.spiel.spalten, z = Math.floor(t / this.spiel.spalten), rand = 1, fx = this.pix.width / this.bb, fy = this.pix.height / this.bh;
+    const u0 = Math.max(0, s * this.tb - rand), v0 = Math.max(0, z * this.th - rand), u1 = Math.min(this.bb, (s + 1) * this.tb + rand), v1 = Math.min(this.bh, (z + 1) * this.th + rand);
+    c.save(); c.clip(form);
+    c.drawImage(this.pix, u0 * fx, v0 * fy, (u1 - u0) * fx, (v1 - v0) * fy, x + dx + u0 - s * this.tb, y + dy + v0 - z * this.th, u1 - u0, v1 - v0);
+    c.restore();
+    const g = this.glanz.get(t);
+    if (g) { c.fillStyle = `rgba(255,255,255,${.6 * g})`; c.fill(form); }
+  }
+  _weg() { const z = this.zug; return this.spiel.begrenze(z.menge, Math.round((z.x - z.x0) / this.tb), Math.round((z.y - z.y0) / this.th)); }
+  _zeichne(jetzt) {
+    const c = this.c, dt = Math.min(50, jetzt - (this._zuletzt || jetzt)), s = this.spiel;
+    this._zuletzt = jetzt;
+    const f = Math.exp(-dt / this.traege), g = Math.exp(-dt / 160);
+    for (const [t, [x, y]] of this.versatz) if (Math.abs(x) + Math.abs(y) < .6) this.versatz.delete(t); else this.versatz.set(t, [x * f, y * f]);
+    for (const [t, v] of this.glanz) if (v < .02) this.glanz.delete(t); else this.glanz.set(t, v * g);
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.fillStyle = "#1b1d24"; c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    c.fillStyle = "#2a2d37"; c.fillRect(this.x0 - 5, this.y0 - 5, this.bb + 10, this.bh + 10);
+    const hand = this.zug ? this.zug.menge : new Set(), unten = s.feld.map((_, i) => i).filter(i => !hand.has(i));
+    unten.sort((a, b) => this.versatz.has(s.feld[a]) - this.versatz.has(s.feld[b]));
+    for (const i of unten) this._teil(i, ...(this.versatz.get(s.feld[i]) || [0, 0]));
+    this._pruefung(hand);
+    if (this.zug) {
+      const dx = this.zug.x - this.zug.x0, dy = this.zug.y - this.zug.y0, [wx, wy] = this._weg();
+      if (wx || wy) this._umrande(new Set([...hand].map(i => i + wy * s.spalten + wx)), "rgba(255,255,255,.85)", [9, 8]);
+      c.fillStyle = "rgba(0,0,0,.45)"; for (const i of hand) { const [x, y] = this.ort(i); c.fill(this._form(i, x + dx + 6, y + dy + 8)); }
+      for (const i of hand) this._teil(i, dx, dy);
+    }
+    if (this.hinweis) {
+      const [m, dx, dy] = this.hinweis, ziel = new Set([...m].map(i => i + dy * s.spalten + dx));
+      this._umrande(ziel, "#7fd4ff", [9, 8]); this._umrande(m, "#ffe14d", []);
+      const mitte = l => [...l].map(i => this.ort(i)).reduce((a, p) => [a[0] + p[0] / l.size, a[1] + p[1] / l.size], [this.tb / 2, this.th / 2]);
+      this._pfeil(mitte(m), mitte(ziel));
+    }
+    if (this.versatz.size || this.glanz.size) this.male(); else this._zuletzt = 0;
+  }
+  _umrande(m, farbe, strich) {
+    const c = this.c, sp = this.spiel.spalten; c.lineCap = "round";
+    for (const [f, b, d] of [["rgba(0,0,0,.5)", 6, []], [farbe, 3.5, strich]]) {
+      c.strokeStyle = f; c.lineWidth = b; c.setLineDash(d); c.beginPath();
+      for (const i of m) {
+        const [x, y] = this.ort(i), e = [[x, y], [x + this.tb, y], [x + this.tb, y + this.th], [x, y + this.th]];
+        RICHTUNGEN.forEach(([dx, dy], k) => { const q = i % sp + dx; if (q < 0 || q >= sp || !m.has(i + dy * sp + dx)) { c.moveTo(...e[k]); c.lineTo(...e[(k + 1) % 4]); } });
+      }
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  _pruefung(hand) {
+    const s = this.spiel, immer = this.pruefen === "immer" && !s.fertig, sp = s.spalten, c = this.c;
+    if (!immer && !this.geprueft.size) return;
+    const b = Math.max(2.5, Math.min(this.tb, this.th) * .035), e = b / 2 + 2; c.lineCap = "round";
+    for (const g of s.gruppen()) {
+      const l = [...g];
+      if ((hand.has(l[0]) && Math.hypot(this.zug.x - this.zug.x0, this.zug.y - this.zug.y0) > 6) || (!immer && !l.some(i => this.geprueft.has(s.feld[i])))) continue;
+      const nach = (i, dx, dy) => { const q = i % sp + dx; return q >= 0 && q < sp && g.has(i + dy * sp + dx); };
+      c.beginPath();
+      for (const i of l) {
+        const [ox, oy] = this.ort(i), [vx, vy] = this.versatz.get(s.feld[i]) || [0, 0], mx = ox + vx + this.tb / 2, my = oy + vy + this.th / 2;
+        for (const [dx, dy] of RICHTUNGEN) if (!nach(i, dx, dy)) {
+          const qx = -dy, qy = dx, halb = (qx ? this.tb : this.th) / 2, ax = mx + dx * (this.tb / 2 - e), ay = my + dy * (this.th / 2 - e);
+          const [p, q] = [-1, 1].map(v => { const n = nach(i, v * qx, v * qy), r = n ? halb + (nach(i, v * qx + dx, v * qy + dy) ? e : 0) : halb - e; return [ax + v * qx * r, ay + v * qy * r]; });
+          c.moveTo(...p); c.lineTo(...q);
+        }
+      }
+      for (const [f, d] of [["rgba(0,0,0,.5)", b + 2.5], [l.every(i => s.feld[i] === i) ? "#35d07f" : "#ff4b4b", b]]) { c.strokeStyle = f; c.lineWidth = d; c.stroke(); }
+    }
+  }
+  _pfeil(a, b) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = this.c;
+    if (l < 1) return;
+    const ex = (b[0] - a[0]) / l, ey = (b[1] - a[1]) / l, g = Math.min(this.tb, this.th) * .16;
+    c.lineCap = c.lineJoin = "round"; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.moveTo(b[0] - g * (ex + ey), b[1] - g * (ey - ex)); c.lineTo(...b); c.lineTo(b[0] - g * (ex - ey), b[1] - g * (ey + ex));
+    for (const [f, d] of [["rgba(0,0,0,.6)", 9], ["#ffe14d", 5]]) { c.strokeStyle = f; c.lineWidth = d; c.stroke(); }
+  }
+  // --------------------------------------------------------------------- Zeiger
+  _ort(e) { const r = this.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  _runter(e) {
+    if (!this.spiel || (e.pointerType === "mouse" && e.button) || this.finger !== undefined) return;
+    e.preventDefault();
+    const [x, y] = this._ort(e);
+    if (e.altKey) { this.pruefe(x, y); return; }
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* künstliche Ereignisse */ }
+    this.finger = e.pointerId; this.start = [x, y];
+    clearTimeout(this._lang); this._lang = setTimeout(() => this.pruefe(x, y), 550);
+    if (this.loest) { this.halteAn(); return; }
+    this.ohneHinweis();
+    const p = this.platzBei(x, y);
+    if (p !== null && !this.spiel.fertig) { this.zug = { menge: this.spiel.gruppe(p), x0: x, y0: y, x, y }; this.male(); }
+  }
+  _bewegt(e) {
+    if (e.pointerId !== this.finger) return;
+    const [x, y] = this._ort(e);
+    if (Math.hypot(x - this.start[0], y - this.start[1]) > 7) clearTimeout(this._lang);
+    if (this.zug) { this.zug.x = x; this.zug.y = y; this.male(); }
+  }
+  _hoch(e, gilt) {
+    if (e.pointerId !== this.finger) return;
+    this.finger = undefined; clearTimeout(this._lang);
+    const z = this.zug;
+    if (!z) return;
+    const weg = gilt ? this._weg() : [0, 0]; this.zug = null;
+    this.ausfuehren(z.menge, ...weg, z.x - z.x0, z.y - z.y0);
+  }
+  ausfuehren(menge, dx, dy, sx = 0, sy = 0) {
+    const s = this.spiel, vor = new Map(), groesse = new Map();
+    s.feld.forEach((t, i) => { const [x, y] = this.ort(i), [vx, vy] = this.versatz.get(t) || [0, 0], h = menge.has(i); vor.set(t, [x + vx + (h ? sx : 0), y + vy + (h ? sy : 0)]); });
+    for (const g of s.gruppen()) for (const i of g) groesse.set(s.feld[i], g.size);
+    const getan = s.ziehe(menge, dx, dy);
+    s.feld.forEach((t, i) => { const [x, y] = this.ort(i), [u, v] = vor.get(t); if (Math.abs(u - x) + Math.abs(v - y) > .6) this.versatz.set(t, [u - x, v - y]); });
+    for (const g of s.gruppen()) { const l = [...g].map(i => s.feld[i]); if (g.size > Math.max(...l.map(t => groesse.get(t)))) l.forEach(t => this.glanz.set(t, 1)); }
+    this.male();
+    if (getan) { this.geprueft.clear(); this.melde.zug(); if (s.fertig) { this.halteAn(); this.melde.geloest(); } }
+  }
+  // ----------------------------------------------------- Prüfen, Tipp und Lösung
+  pruefe(x, y) {
+    if (this.pruefen === "aus" || !this.spiel) return;
+    const p = this.platzBei(x, y); this.geprueft = new Set(p === null ? this.spiel.feld : [this.spiel.feld[p]]);
+    clearTimeout(this._pruef); this._pruef = setTimeout(() => { this.geprueft.clear(); this.male(); }, 2500); this.male();
+  }
+  zeigeTipp() {
+    this.halteAn(); this.hinweis = this.spiel.tipp();
+    if (this.hinweis) { this.spiel.hilfe = true; clearTimeout(this._hin); this._hin = setTimeout(() => this.ohneHinweis(), 5000); }
+    this.male();
+  }
+  ohneHinweis() { this.hinweis = null; this.male(); }
+  loeseVor(ms = 700) {
+    if (this.spiel.fertig) return;
+    this.zug = null; this.ohneHinweis(); this.spiel.hilfe = this.loest = true; this.traege = 130;
+    const schritt = () => { const t = this.loest && this.spiel.tipp(); if (t) this.ausfuehren(...t); };
+    this._takt = setInterval(schritt, ms); schritt();
+  }
+  halteAn() { this.traege = 75; if (this.loest) { this.loest = false; clearInterval(this._takt); this.melde.loesenEnde(); } }
+}
+
+return { Tauschbrett };
+})();
+MODUL.app = (() => {
+// Oberfläche: Leisten, Dialoge, Speichern, Wechsel zwischen Puzzle und Bildertausch.
+const { ABLAGEN, Spiel, Tauschspiel, raster, Schnitt } = MODUL.logik;
+const { Puzzletisch, TISCHE } = MODUL.puzzle;
+const { Tauschbrett } = MODUL.tausch;
+const { MUSTER, zeichneMuster } = MODUL.muster;
+const { MOTIVE } = MODUL.motive;
+const { spiele, laufend, optionen, merkeOptionen } = MODUL.speicher;
+
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...k) { this.textContent = ""; this.append(...k); };
+const $ = s => document.querySelector(s);
+const opt = Object.assign({ start: "puzzle", pruefen: "wunsch", pruefenTausch: "wunsch", tisch: "Filz grün", tempo: 2, teile: 48, drehen: false, spalten: 4, zeilen: 5, quadrat: true }, optionen());
+const merke = () => merkeOptionen(opt);
+const zeit = s => { s = Math.floor(s); const z = n => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}` : `${Math.floor(s / 60)}:${z(s % 60)}`; };
+const zufallszahl = () => Math.floor(Math.random() * 2 ** 31);
+
+function el(art, eigenschaften = {}, ...kinder) {
+  const e = document.createElement(art);
+  for (const [k, w] of Object.entries(eigenschaften)) if (k === "klasse") e.className = w; else if (k.startsWith("on")) e.addEventListener(k.slice(2), w); else e[k] = w;
+  e.append(...kinder.filter(k => k !== null && k !== undefined));
+  return e;
+}
+const knopf = (text, ruf, klasse = "") => el("button", { type: "button", textContent: text, klasse, onclick: ruf });
+
+let meldeUhr;
+function melde(text, ms = 3500) { const m = $("#meldung"); m.textContent = text; m.hidden = false; clearTimeout(meldeUhr); if (ms) meldeUhr = setTimeout(() => { m.hidden = true; }, ms); }
+
+/** Dialog zeigen; knoepfe = [[Text, Wert, wichtig]]. Liefert den Wert, bei Abbruch null. */
+function frage(titel, inhalt, knoepfe, klasse = "", bereit) {
+  return new Promise(ja => {
+    let wert = null;
+    const d = el("dialog", { klasse });
+    const zu = w => { wert = w; d.close(); };
+    d.append(el("h2", { textContent: titel }), el("div", { klasse: "inhalt" }, inhalt),
+      el("div", { klasse: "knoepfe" }, ...knoepfe.map(([t, w, wichtig]) => { const k = knopf(t, () => zu(w), wichtig ? "wichtig" : ""); if (wichtig) k.dataset.wichtig = 1; return k; })));
+    d.addEventListener("close", () => { d.remove(); ja(wert); });
+    document.body.append(d);
+    // Eigene Überlagerung statt showModal(): verhält sich auf jedem Gerät gleich
+    const grund = el("div", { klasse: "abdunkeln" }), vorher = document.activeElement; d.before(grund);
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", titel); d.tabIndex = -1;
+    const taste = e => { if (e.key === "Escape" && d === [...document.querySelectorAll("dialog")].pop()) { e.preventDefault(); zu(null); } };
+    addEventListener("keydown", taste);
+    d.close = () => { removeEventListener("keydown", taste); grund.remove(); if (vorher && vorher.focus) vorher.focus({ preventScroll: true }); d.dispatchEvent(new Event("close")); };
+    d.setAttribute("open", ""); d.focus({ preventScroll: true });
+    if (bereit) bereit(d, zu);
+  });
+}
+const sicher = async (text, ja) => (await frage(text, "", [["Abbrechen", null], [ja, true, true]])) === true;
+async function frageName(titel, wert) {
+  const e = el("input", { type: "text", value: wert, maxLength: 60, enterKeyHint: "done" });
+  const n = await frage(titel, e, [["Abbrechen", null], ["Speichern", true, true]], "", (d, zu) => { e.select(); e.addEventListener("keydown", k => { if (k.key === "Enter") { k.preventDefault(); zu(true); } }); });
+  return n && e.value.trim() ? e.value.trim() : null;
+}
+const wahl = (liste, wert, ruf) => { const s = el("select", { onchange: () => ruf(s.value) }, ...liste.map(([t, w]) => el("option", { value: w, textContent: t }))); s.value = liste.some(l => String(l[1]) === String(wert)) ? wert : liste[0][1]; return s; };
+const zeile = (name, ...k) => el("div", { klasse: "zeile" }, el("span", { klasse: "name", textContent: name }), ...k);
+
+// ---------------------------------------------------------------------- Bilder
+async function bildAus(quelle) {
+  const url = typeof quelle === "string" ? quelle : URL.createObjectURL(quelle);
+  try {      // onload statt decode(): Safari lehnt decode() bei großen Bildern gelegentlich ab
+    return await new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = () => nein(new Error("Bild nicht lesbar: " + (typeof quelle === "string" ? quelle : "Foto"))); b.src = url; });
+  } finally { if (typeof quelle !== "string") URL.revokeObjectURL(url); }
+}
+const masse = b => [b.naturalWidth || b.width, b.naturalHeight || b.height];
+function zuschneiden(bild, [x, y, b, h], seite) {
+  const f = seite / Math.max(b, h), l = el("canvas", { width: Math.round(b * f), height: Math.round(h * f) }), c = l.getContext("2d");
+  c.imageSmoothingQuality = "high"; c.fillStyle = "white"; c.fillRect(0, 0, l.width, l.height); c.drawImage(bild, x, y, b, h, 0, 0, l.width, l.height);
+  return l;
+}
+function mittig(bild, format, anteil = 1, mx = .5, my = .5) {
+  const [b, h] = masse(bild), w = Math.min(b, h * format) * anteil, v = w / format;
+  return [Math.min(Math.max(b * mx - w / 2, 0), b - w), Math.min(Math.max(h * my - v / 2, 0), h - v), w, v];
+}
+const alsBlob = (l, art = "image/jpeg", q = .93) => new Promise((ja, nein) => l.toBlob(b => (b ? ja(b) : nein(new Error("Bild zu groß"))), art, q));
+const mini = l => { const k = zuschneiden(l, [0, 0, l.width, l.height], 240); return k.toDataURL("image/jpeg", .8); };
+
+// ------------------------------------------------------- Dialog für neues Spiel
+let muster = MUSTER.map(a => [a, zufallszahl()]), eigene = [];
+async function neuDialog(art) {
+  const puzzle = art === "puzzle", w = { teile: opt.teile, drehen: opt.drehen, format: "bild", spalten: opt.spalten, zeilen: opt.zeilen, quadrat: opt.quadrat, anteil: 1, mx: .5, my: .5 };
+  let bild = null, name = "", marke = 0;
+  const gitter = el("div", { klasse: "motive" }), flaeche = el("div", { klasse: "schnitt" }), c = el("canvas"), anzeige = el("b");
+  flaeche.append(c);
+  const format = () => { const [b, h] = masse(bild); return puzzle ? (w.format === "bild" ? b / h : +w.format) : w.quadrat ? w.spalten / w.zeilen : b / h; };
+  const feld = () => mittig(bild, format(), w.anteil, w.mx, w.my);
+  const teilung = () => { const f = feld(); return puzzle ? raster(w.teile, f[2], f[3]) : [w.spalten, w.zeilen]; };
+  let bestellt = false;
+  const male = () => { if (!bestellt) { bestellt = true; requestAnimationFrame(() => { bestellt = false; zeichne(); }); } };
+  function zeichne() {
+    if (!bild || !flaeche.clientWidth) return;
+    const d = devicePixelRatio || 1, B = flaeche.clientWidth, H = flaeche.clientHeight, [b, h] = masse(bild), f = Math.min(B / b, H / h) * .98, ox = (B - b * f) / 2, oy = (H - h * f) / 2;
+    c.width = B * d; c.height = H * d; const k = c.getContext("2d"); k.scale(d, d); k.translate(ox, oy); k.scale(f, f);
+    c.abbild = f; k.drawImage(bild, 0, 0, b, h);
+    { const g = feld(); c.style.touchAction = h - g[3] > .04 * h ? "none" : "pan-y"; }      // Wischen blättert, außer der Ausschnitt lässt sich senkrecht schieben
+    const [x, y, u, v] = feld(), [sp, ze] = teilung();
+    k.fillStyle = "rgba(20,20,24,.72)"; k.beginPath(); k.rect(0, 0, b, h); k.rect(x, y, u, v); k.fill("evenodd");
+    k.translate(x, y); k.beginPath();
+    if (puzzle) { const s = new Schnitt(sp, ze, u, v, 1); for (const l of [...s.waagrecht.slice(1, -1), ...s.senkrecht.slice(1, -1)]) { k.moveTo(...l[0][0]); for (const e of l) for (const i of [1, 4, 7]) k.bezierCurveTo(...e[i], ...e[i + 1], ...e[i + 2]); } }
+    else { for (let i = 1; i < sp; i++) { k.moveTo(u * i / sp, 0); k.lineTo(u * i / sp, v); } for (let i = 1; i < ze; i++) { k.moveTo(0, v * i / ze); k.lineTo(u, v * i / ze); } }
+    for (const [s, l] of [["rgba(0,0,0,.45)", 2], ["rgba(255,255,255,.65)", .9]]) { k.strokeStyle = s; k.lineWidth = l / f; k.stroke(); }
+    k.strokeStyle = "white"; k.lineWidth = 2 / f; k.strokeRect(0, 0, u, v);
+    anzeige.textContent = puzzle ? `${sp} × ${ze} = ${sp * ze} Teile` : `${sp} × ${ze}`;
+  }
+  c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); c.zieht = [e.clientX, e.clientY]; });
+  c.addEventListener("pointermove", e => {
+    if (!c.zieht || !bild) return;
+    const [b, h] = masse(bild), f = feld(); w.mx = (f[0] + f[2] / 2 + (e.clientX - c.zieht[0]) / c.abbild) / b; w.my = (f[1] + f[3] / 2 + (e.clientY - c.zieht[1]) / c.abbild) / h;
+    const g = feld(); w.mx = (g[0] + g[2] / 2) / b; w.my = (g[1] + g[3] / 2) / h; c.zieht = [e.clientX, e.clientY]; male();
+  });
+  for (const n of ["pointerup", "pointercancel"]) c.addEventListener(n, () => { c.zieht = null; });
+  async function nimm(knopf_, titel, laden) {
+    const meine = ++marke;
+    gitter.querySelectorAll(".an").forEach(k => k.classList.remove("an")); knopf_.classList.add("an");
+    try { const b = await laden(); if (meine === marke) { bild = b; name = titel; const s = knopf_; if (s.scrollIntoView && gitter.scrollWidth > gitter.clientWidth) gitter.scrollLeft = s.offsetLeft - gitter.offsetLeft - gitter.clientWidth / 2 + s.offsetWidth / 2; w.mx = w.my = .5; male(); } } catch { melde("Dieses Bild kann nicht gelesen werden."); }
+  }
+  function fuelle(erstes) {
+    gitter.replaceChildren();
+    const rein = (vorschau, titel, laden) => { const k = el("button", { type: "button" }, vorschau, titel); k.addEventListener("click", () => nimm(k, titel, laden)); gitter.append(k); return k; };
+    for (const e of eigene) rein(el("img", { src: e.mini, alt: "" }), "Eigenes Foto", async () => e.bild);
+    for (const n of MOTIVE) rein(el("img", { src: `motive/mini/${n}.jpg`, alt: "", loading: "lazy" }), n, () => bildAus(`motive/${n}.jpg`));
+    for (const [a, s] of muster) rein(zeichneMuster(a, s, 160, 200), a, async () => zeichneMuster(a, s));
+    (erstes ? [...gitter.children].find(k => k.textContent === erstes) || gitter.children[0] : gitter.children[0]).click();
+  }
+  const datei = el("input", { type: "file", accept: "image/*", hidden: true, onchange: async () => {
+    if (!datei.files[0]) return;
+    try { const b = await bildAus(datei.files[0]), [x, y] = masse(b), l = zuschneiden(b, [0, 0, x, y], Math.min(2600, Math.max(x, y))); eigene.unshift({ bild: l, mini: mini(l) }); eigene = eigene.slice(0, 4); fuelle(); } catch { melde("Dieses Bild kann nicht gelesen werden."); }
+    datei.value = "";
+  } });
+  const groesse = el("input", { type: "range", min: 30, max: 100, value: 100, ariaLabel: "Größe des Ausschnitts", oninput: () => { w.anteil = groesse.value / 100; male(); } });
+  let einst;
+  if (puzzle) {
+    const lo = Math.log(12), hi = Math.log(500), regler = el("input", { type: "range", min: 0, max: 1000, ariaLabel: "Teilezahl", oninput: () => { w.teile = Math.round(Math.exp(lo + (hi - lo) * regler.value / 1000)); male(); } });
+    const setze = n => { w.teile = n; regler.value = 1000 * (Math.log(n) - lo) / (hi - lo); male(); }; setze(w.teile);
+    einst = [zeile("Teile", regler, anzeige), el("div", { klasse: "zeile eng" }, ...[12, 24, 48, 100, 200, 300, 500].map(n => knopf(String(n), () => setze(n)))),
+      zeile("Schwierigkeit", wahl([["Normal: Teile richtig herum", "0"], ["Schwer: zufällig verdreht", "1"]], w.drehen ? "1" : "0", v => { w.drehen = v === "1"; })),
+      zeile("Format", wahl([["Wie das Bild", "bild"], ["3 : 2", 3 / 2], ["4 : 3", 4 / 3], ["16 : 9", 16 / 9], ["1 : 1", 1], ["3 : 4 hoch", 3 / 4], ["2 : 3 hoch", 2 / 3]], "bild", v => { w.format = v; male(); }))];
+  } else {
+    const st = (k, a, b) => wahl([...Array(b - a + 1).keys()].map(i => [String(a + i), a + i]), w[k], v => { w[k] = +v; male(); }), sp = st("spalten", 2, 10), ze = st("zeilen", 2, 12);
+    einst = [zeile("Größe", ...[[3, 4], [4, 5], [5, 6], [6, 8]].map(([a, b]) => knopf(`${a} × ${b}`, () => { w.spalten = a; w.zeilen = b; sp.value = a; ze.value = b; male(); }))),
+      zeile("Frei wählbar", sp, "×", ze), zeile("Form", wahl([["Quadratische Teile", "1"], ["Rechteckig, ganzes Bild", "0"]], w.quadrat ? "1" : "0", v => { w.quadrat = v === "1"; male(); }))];
+  }
+  const inhalt = el("div", { klasse: "wahl" },
+    el("div", {}, el("div", { klasse: "zeile" }, knopf("Eigenes Foto …", () => datei.click(), "wichtig"), knopf("Andere Muster", () => { muster = MUSTER.map(a => [a, zufallszahl()]); fuelle(name); }), datei), gitter),
+    el("div", {}, flaeche, zeile("Ausschnitt", groesse), ...einst));
+  const beob = window.ResizeObserver ? new ResizeObserver(male) : { observe() { setTimeout(male, 50); }, disconnect() {} };
+  const ok = await frage(puzzle ? "Neues Puzzle" : "Neuer Bildertausch", inhalt, [["Abbrechen", null], ["Starten", true, true]], "breit", () => { beob.observe(flaeche); fuelle(); });
+  beob.disconnect();
+  if (!ok || !bild) return null;
+  const [sp, ze] = teilung();
+  Object.assign(opt, puzzle ? { teile: w.teile, drehen: w.drehen } : { spalten: w.spalten, zeilen: w.zeilen, quadrat: w.quadrat }); merke();
+  return { bild: zuschneiden(bild, feld(), puzzle && sp * ze > 200 ? 2000 : 1600), sp, ze, drehen: w.drehen, name };
+}
+
+// ---------------------------------------------------------------------- Puzzle
+const P = { id: null, name: null, geaendert: false, davor: null, blob: null, titel: "Puzzle" };
+let modus = "puzzle";
+const tisch = new Puzzletisch($("#tisch"), {
+  stand(neu) { if (neu) { P.geaendert = true; sichereBald(); } stand(); },
+  geloest() { const s = tisch.spiel; melde(`Geschafft! Alle ${s.anzahl} Teile sind an ihrem Platz. ${s.automatik ? "Die Automatik hat mitgebaut." : "Zeit: " + zeit(s.sekunden)}`, 9000); },
+  innenteil() { schalte("nurRand", false); },
+  ablageBei(x, y) { const e = document.elementFromPoint(x, y), k = e && e.closest("#ablagen button"); return k ? +k.dataset.nr : 0; },
+  ziel(nr) { document.querySelectorAll("#ablagen button").forEach(k => k.classList.toggle("ziel", +k.dataset.nr === nr)); },
+  automatikEnde() { stand(); leisten(); sichere(); },
+});
+let sicherUhr;
+const sichereBald = () => { clearTimeout(sicherUhr); sicherUhr = setTimeout(sichere, 900); };
+async function sichere() {
+  clearTimeout(sicherUhr);
+  if (!tisch.spiel) return;
+  const { blob, ...rest } = P;
+  try { await laufend.schreibe("puzzle", { ...rest, stand: tisch.spiel.alsObjekt(), ansicht: { untergrund: tisch.untergrund, nurRand: tisch.nurRand } }); } catch { /* privates Fenster o. Ä. */ }
+}
+async function zeigePuzzle(spiel, bild, blob, angaben) {
+  Object.assign(P, { id: null, name: null, geaendert: false, davor: null, titel: "Puzzle" }, angaben, { blob });
+  tisch.nurRand = tisch.herausnehmen = false;
+  try { await laufend.schreibe("puzzleBild", blob); } catch { /* s. o. */ }
+  tisch.lade(spiel, bild); $("#vorlage img").src = bild.toDataURL("image/jpeg", .8);
+  $("#meldung").hidden = true;
+  stand(); leisten(); sichere();
+}
+async function beginnePuzzle(e) {
+  const r = $("#flaeche").getBoundingClientRect(), s = new Spiel(e.sp, e.ze, e.bild.width, e.bild.height, zufallszahl(), e.drehen);
+  s.format = Math.min(2, Math.max(.55, r.width / Math.max(1, r.height))); s.mische();
+  await zeigePuzzle(s, e.bild, await alsBlob(e.bild), { titel: e.name });
+}
+async function aufCanvas(blob) { const b = await bildAus(blob), [w, h] = masse(b); return zuschneiden(b, [0, 0, w, h], Math.max(w, h)); }
+async function darfWechseln() {
+  if (!P.geaendert || (tisch.spiel.fertig && !P.id)) return true;
+  const a = await frage(P.name ? `„${P.name}“ vorher speichern?` : "Das aktuelle Puzzle vorher speichern?", "", [["Abbrechen", null], ["Nicht speichern", "nein"], ["Speichern", "ja", true]]);
+  return a === "nein" || (a === "ja" && await speichere());
+}
+async function speichere(unter = false) {
+  let { id, name } = P;
+  if (!id || unter) {
+    name = await frageName("Puzzle speichern", name || `${P.titel} ${tisch.spiel.anzahl}`);
+    if (!name) return false;
+    const da = (await spiele.liste().catch(() => [])).find(e => e.name.toLowerCase() === name.toLowerCase());
+    if (da && da.id !== id && !await sicher(`„${name}“ gibt es schon. Überschreiben?`, "Überschreiben")) return false;
+    id = da ? da.id : String(Date.now());
+  }
+  try { await spiele.schreibe({ id, name, zeit: Date.now(), stand: tisch.spiel.alsObjekt(), bild: P.blob, mini: mini(tisch.bild), titel: P.titel }); }
+  catch { melde("Das Speichern hat nicht geklappt. Im privaten Modus ist das nicht möglich."); return false; }
+  Object.assign(P, { id, name, geaendert: false }); sichere(); melde(`„${name}“ gespeichert.`, 2500);
+  return true;
+}
+async function ladeDialog() {
+  tisch.stopp();
+  let l; try { l = await spiele.liste(); } catch { l = []; }
+  const kasten = el("div", { klasse: "liste" });
+  const fuelle = zu => {
+    kasten.replaceChildren(...l.map(e => {
+      const s = e.stand, n = s.spalten * s.zeilen, fertig = s.gruppen.length === 1;
+      return el("div", { klasse: "eintrag" }, el("img", { src: e.mini, alt: "" }),
+        el("div", { klasse: "text" }, el("b", { textContent: e.name + (e.id === P.id ? " (offen)" : "") }), `${n} Teile${s.drehen ? ", verdreht" : ""} · ${fertig ? "fertig" : Math.floor((n - s.gruppen.length) / (n - 1) * 100) + " %"}`, el("br"), `${zeit(s.sekunden)} · ${new Date(e.zeit).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" })}`),
+        el("div", { klasse: "tun" }, knopf("Laden", () => zu(e.id), "wichtig"),
+          knopf("Umbenennen", async () => { const n2 = await frageName("Umbenennen", e.name); if (n2 && !l.some(x => x !== e && x.name.toLowerCase() === n2.toLowerCase())) { e.name = n2; await spiele.schreibe(e); if (e.id === P.id) P.name = n2; fuelle(zu); } else if (n2) melde("Diesen Namen gibt es schon."); }),
+          knopf("Löschen", async () => { if (await sicher(`„${e.name}“ endgültig löschen?`, "Löschen")) { await spiele.loesche(e.id); l = l.filter(x => x !== e); if (e.id === P.id) Object.assign(P, { id: null, name: null, geaendert: true }); fuelle(zu); } })));
+    }));
+    if (!l.length) kasten.append("Es ist noch kein Puzzle gespeichert.");
+  };
+  const id = await frage("Puzzle laden", kasten, [["Schließen", null]], "", (d, zu) => fuelle(zu));
+  if (!id || !await darfWechseln()) return;
+  try { const e = await spiele.lade(id); await zeigePuzzle(Spiel.ausObjekt(e.stand), await aufCanvas(e.bild), e.bild, { id: e.id, name: e.name, titel: e.titel }); }
+  catch { melde("Dieses Puzzle kann nicht geladen werden."); }
+}
+async function neuesPuzzle() { tisch.stopp(); if (await darfWechseln()) { const e = await neuDialog("puzzle"); if (e) await beginnePuzzle(e); } }
+
+// ---------------------------------------------------------------- Bildertausch
+const T = { sekunden: 0 };
+const brett = new Tauschbrett($("#brett"), {
+  zug: stand, loesenEnde() { stand(); leisten(); },
+  geloest() { const s = brett.spiel; melde(`${s.hilfe ? "Fertig, mit Hilfe" : "Geschafft!"}  ·  ${s.zuege} ${s.zuege === 1 ? "Zug" : "Züge"}  ·  ${zeit(T.sekunden)}`, 0); stand(); leisten(); },
+});
+function beginneTausch(bild, sp, ze) {
+  brett.lade(new Tauschspiel(sp, ze), bild); T.sekunden = 0; $("#meldung").hidden = true;
+  $("#vorlage img").src = bild.toDataURL("image/jpeg", .8); stand(); leisten();
+}
+async function neuerTausch() { brett.halteAn(); const e = await neuDialog("tausch"); if (e) beginneTausch(e.bild, e.sp, e.ze); }
+async function ueberraschung() {
+  let b = null;
+  if (Math.random() < .4) try { b = await bildAus(`motive/${MOTIVE[Math.floor(Math.random() * MOTIVE.length)]}.jpg`); } catch { /* dann ein Muster */ }
+  if (!b) b = zeichneMuster(MUSTER[Math.floor(Math.random() * MUSTER.length)], zufallszahl());
+  const [w, h] = masse(b); beginneTausch(zuschneiden(b, mittig(b, opt.quadrat ? opt.spalten / opt.zeilen : w / h), 1600), opt.spalten, opt.zeilen);
+}
+
+// ------------------------------------------------------------ Leisten und Stand
+function schalte(was, an = !tisch[was]) { tisch[was] = an; tisch.neu(); leisten(); sichereBald(); }
+let vorlageAn = false, autoAn = false, versteckt = [];
+const AKTIONEN = {
+  puzzle: [
+    ["Vorlage", () => { vorlageAn = !vorlageAn; leisten(); }, () => vorlageAn, "v", true],
+    ["Tipp", () => { if (!tisch.tipp()) melde("Kein passendes Paar auf dem Tisch sichtbar."); }, null, "t", true, () => !tisch.laeuft && !tisch.spiel.fertig],
+    ["Nur Rand", () => schalte("nurRand"), () => tisch.nurRand, "n", false, () => !tisch.laeuft],
+    ["Untergrund", () => schalte("untergrund"), () => tisch.untergrund, "u"],
+    ["Herausnehmen", () => schalte("herausnehmen"), () => tisch.herausnehmen, "e", false, () => !tisch.laeuft],
+    ["Aufräumen", () => tisch.raeumeAuf(), null, "a", false, () => !tisch.laeuft],
+    ["Alles zeigen", () => tisch.einpassen(), null, "f", true],
+    ["Automatik", () => { autoAn = !autoAn; if (!autoAn) tisch.stopp(); leisten(); }, () => autoAn, "b"],
+  ],
+  tausch: [
+    ["Vorlage", () => { vorlageAn = !vorlageAn; leisten(); }, () => vorlageAn, "v", true],
+    ["Tipp", () => brett.zeigeTipp(), null, "t", true, () => !brett.spiel.fertig],
+    ["Lösen", () => { if (brett.loest) brett.halteAn(); else brett.loeseVor(); leisten(); }, () => brett.loest, "l", true, () => !brett.spiel.fertig],
+    ["Überraschung", ueberraschung, null, "z"],
+    ["Neu mischen", () => beginneTausch(brett.bild, brett.spiel.spalten, brett.spiel.zeilen), null, "m"],
+  ],
+};
+const MENUE = {
+  puzzle: [["Bildertausch spielen", () => wechsle("tausch")], ["Neues Puzzle …", neuesPuzzle], ["Laden …", ladeDialog], ["Speichern", () => speichere()], ["Speichern unter …", () => speichere(true)]],
+  tausch: [["Puzzle spielen", () => wechsle("puzzle")], ["Neues Spiel …", neuerTausch]],
+};
+const bereit = a => !!(modus === "puzzle" ? tisch.spiel : brett.spiel) && (!a[5] || a[5]());
+function leisten() {
+  const l = $("#leiste"), a = AKTIONEN[modus];
+  const k = a.map(x => { const k = knopf(x[0], () => { x[1](); }, x[2] && x[2]() ? "an" : ""); k.disabled = !bereit(x); return k; });
+  l.replaceChildren(knopf("☰ Menü", menue, "oben"), ...k);
+  // Was nicht in die Leiste passt, wandert ins Menü; die wichtigsten Knöpfe zuletzt.
+  versteckt = [];
+  for (const wichtig of [false, true]) for (let i = a.length - 1; i >= 0 && l.scrollWidth > l.clientWidth; i--) if (!!a[i][4] === wichtig) { k[i].remove(); versteckt.unshift(a[i]); }
+  $("#tisch").hidden = $("#ablagen").hidden = modus !== "puzzle"; $("#brett").hidden = modus !== "tausch";
+  $("#vorlage").hidden = !vorlageAn;
+  $("#auto").hidden = !(autoAn && modus === "puzzle");
+  $("#autoStart").textContent = tisch.laeuft ? "Anhalten" : P.davor ? "Weiterbauen" : "Starten";
+  $("#autoStart").disabled = !tisch.spiel || (!tisch.laeuft && tisch.spiel.fertig);
+  $("#autoZurueck").hidden = !P.davor; $("#autoZurueck").disabled = tisch.laeuft;
+  document.querySelectorAll("#ablagen button").forEach(k => { k.disabled = tisch.laeuft; });
+  tempoText();
+}
+async function menue() {
+  const wert = await frage(modus === "puzzle" ? (P.name ? `Puzzle „${P.name}“` : "Puzzle") : "Bildertausch", el("div", { klasse: "menue" }), [["Schließen", null]], "", (d, zu) => {
+    const alle = [...MENUE[modus], ...versteckt, ["Optionen …", optionenDialog], ["Hilfe", hilfe]];
+    d.querySelector(".inhalt").append(el("p", { klasse: "hinweis", textContent: `Fassung ${window.FASSUNG || "Entwicklung"}` }));
+    if (document.fullscreenEnabled) alle.push([document.fullscreenElement ? "Vollbild beenden" : "Vollbild", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())]);
+    d.querySelector(".menue").append(...alle.map((x, i) => { const k = knopf(x[0], () => zu(x[1]), i === 0 ? "wichtig" : x[2] && x[2]() ? "an" : ""); k.disabled = x.length > 3 && !bereit(x); return k; }));
+  });
+  if (wert) await wert();
+}
+function stand() {
+  if (modus === "puzzle" && tisch.spiel) {
+    const s = tisch.spiel, n = Array(ABLAGEN + 1).fill(0); for (const g of s.gruppen.values()) n[g.ablage] += g.teile.size;
+    document.querySelectorAll("#ablagen button").forEach(k => { const i = +k.dataset.nr; k.textContent = innerWidth < 760 ? (n[i] ? `${i}: ${n[i]}` : `${i}`) : n[i] ? `Ablage ${i} · ${n[i]}` : `Ablage ${i}`; k.setAttribute("aria-label", `Ablage ${i}, ${n[i]} Teile`); });
+    $("#stand").textContent = `${s.anzahl} Teile · ${Math.floor(s.verbunden * 100)} % · ${zeit(s.sekunden)}`;
+    tempoText();
+  } else if (modus === "tausch" && brett.spiel) {
+    const s = brett.spiel; $("#stand").textContent = `${s.spalten} × ${s.zeilen} · ${s.zuege} ${s.zuege === 1 ? "Zug" : "Züge"} · ${Math.floor((s.anzahl - s.gruppen().length) / (s.anzahl - 1) * 100)} % · ${zeit(T.sekunden)}`;
+  }
+}
+async function wechsle(m) {
+  tisch.stopp(); brett.halteAn(); modus = opt.zuletzt = m; merke(); $("#meldung").hidden = true; leisten();
+  if (m === "tausch" && !brett.spiel) await ueberraschung();
+  if (m === "puzzle" && !tisch.spiel) await startePuzzle();
+  const b = m === "puzzle" ? tisch.bild : brett.bild; if (b) $("#vorlage img").src = b.toDataURL("image/jpeg", .8);
+  if (m === "puzzle") { tisch.groesse(); if (!tisch.gezeigt) { tisch.gezeigt = true; tisch.einpassen(); } tisch.neu(); } else brett.groesse();
+  stand(); leisten();
+}
+
+// ------------------------------------------------------------- Optionen, Hilfe
+async function optionenDialog() {
+  const n = { ...opt };
+  const ok = await frage("Optionen", el("div", {},
+    zeile("Start mit", wahl([["Puzzle", "puzzle"], ["Bildertausch", "tausch"], ["Zuletzt benutztes Spiel", "zuletzt"]], n.start, v => { n.start = v; })),
+    zeile("Tisch", wahl(Object.keys(TISCHE).map(t => [t, t]), n.tisch, v => { n.tisch = v; })),
+    el("h3", { textContent: "Prüfrahmen (grün = passt, rot = liegt falsch)" }),
+    zeile("Puzzle", wahl([["Aus", "aus"], ["Auf Wunsch", "wunsch"], ["Auch nach jedem Ablegen", "ablegen"]], n.pruefen, v => { n.pruefen = v; })),
+    zeile("Bildertausch", wahl([["Aus", "aus"], ["Auf Wunsch", "wunsch"], ["Immer sichtbar", "immer"]], n.pruefenTausch, v => { n.pruefenTausch = v; })),
+    el("p", { klasse: "hinweis", textContent: "Auf Wunsch: lang auf ein Teil drücken, am PC auch Alt + Klick. Lang auf eine freie Stelle gedrückt, werden alle Teile geprüft, beim Puzzle alle losen Teile im Rahmen. Beim Puzzle gilt Verbundenes immer als passend, ein loses Teil nur an seinem Platz im Rahmen." })),
+  [["Abbrechen", null], ["Übernehmen", true, true]]);
+  if (ok) { Object.assign(opt, n); merke(); wendeOptionenAn(); }
+}
+function wendeOptionenAn() { tisch.pruefen = opt.pruefen; brett.pruefen = opt.pruefenTausch; tisch.setzeTisch(opt.tisch); tisch.geprueft.clear(); brett.geprueft.clear(); tisch.male(); brett.male(); }
+function hilfe() {
+  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
+    : [["Tauschen", "Zieh ein Teil auf einen anderen Platz, die beiden tauschen."], ["Gruppen", "Passende Nachbarn wachsen zusammen und bewegen sich gemeinsam. Was im Weg liegt, rückt in die frei gewordenen Plätze."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt richtiger Platz, rot falscher. Neben dem Brett werden alle geprüft. In den Optionen lässt sich der Rahmen dauerhaft einschalten."], ["Tipp", "Zeigt eine Gruppe (gelb) und ihren endgültigen Platz (blau)."], ["Lösen", "Spielt die Lösung Zug für Zug vor. Ein Tipp aufs Brett hält sie an."]];
+  return frage("Hilfe", el("dl", { klasse: "hilfe" }, ...l.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])), [["Schließen", null, true]]);
+}
+
+// ------------------------------------------------------------- Automatik-Leiste
+const T0 = .5, T1 = 100;
+function tempoText() {
+  const t = tisch.tempo; let s = (t < 10 ? t.toFixed(1).replace(".", ",") : Math.round(t)) + "-fach";
+  if (tisch.spiel && !tisch.spiel.fertig) { const r = (tisch.spiel.gruppen.size - 1) * 3 / t; s += r > 100 ? ` · noch etwa ${Math.round(r / 60)} min` : ` · noch etwa ${Math.max(5, Math.round(r / 5) * 5)} s`; }
+  $("#tempoText").textContent = s;
+}
+$("#tempo").value = 100 * Math.log(opt.tempo / T0) / Math.log(T1 / T0); tisch.tempo = opt.tempo;
+$("#tempo").addEventListener("input", e => { tisch.tempo = opt.tempo = T0 * (T1 / T0) ** (e.target.value / 100); merke(); tempoText(); });
+$("#autoStart").addEventListener("click", () => {
+  if (tisch.laeuft) { tisch.stopp(); return; }
+  if (!P.davor) { P.davor = tisch.spiel.alsObjekt(); leisten(); tisch.groesse(); tisch.einpassen(); }
+  tisch.nurRand = tisch.herausnehmen = false; tisch.spiel.automatik = true; tisch.automatik(); leisten();
+});
+$("#autoZurueck").addEventListener("click", () => { const d = P.davor; P.davor = null; tisch.lade(Spiel.ausObjekt(d), tisch.bild); P.geaendert = true; stand(); leisten(); sichere(); });
+
+// ------------------------------------------------------------------- Ereignisse
+for (let i = 1; i <= ABLAGEN; i++) { const k = knopf(`${i}`, () => { if ([...tisch.spiel.gruppen.values()].some(g => g.ablage === i)) { tisch.nurRand = false; tisch.ausAblage(i); leisten(); } }); k.dataset.nr = i; $("#ablagen").append(k); }
+const vorlage = $("#vorlage");
+vorlage.addEventListener("click", e => {
+  if (e.target.closest("button")) { const g = vorlage.classList.toggle("gross"); vorlage.querySelector("button").textContent = g ? "−" : "+"; } else vorlage.classList.toggle("mini");
+});
+// Sichtbare Höhe: vh zählt am iPhone die Leisten des Browsers mit
+const hoehe = () => document.documentElement.style.setProperty("--h", `${window.innerHeight}px`);
+hoehe(); addEventListener("resize", hoehe); addEventListener("orientationchange", () => setTimeout(hoehe, 300));
+let warHoch = innerHeight > innerWidth;
+addEventListener("resize", () => {
+  leisten(); stand();
+  const hoch = innerHeight > innerWidth;                  // Gerät gedreht: Tisch neu einpassen
+  if (hoch !== warHoch && !document.activeElement.matches("input[type=text]")) { warHoch = hoch; setTimeout(() => { if (tisch.spiel && modus === "puzzle") { tisch.groesse(); tisch.einpassen(tisch.spiel.fertig); } }, 250); }
+});
+addEventListener("keydown", e => {
+  if (document.querySelector("dialog") || e.target.matches("input,select")) return;
+  const t = e.key.toLowerCase(), strg = e.ctrlKey || e.metaKey;
+  if (strg && modus === "puzzle" && (t === "s" || t === "o")) { e.preventDefault(); (t === "s" ? speichere(e.shiftKey) : ladeDialog()); return; }
+  if (strg || e.altKey) return;
+  if (modus === "puzzle" && tisch.spiel && (t === "+" || t === "-")) { tisch.zoome(t === "+" ? 1.25 : .8); return; }
+  const a = AKTIONEN[modus].find(x => x[3] === t); if (a && bereit(a)) a[1]();
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (modus === "puzzle") sichere(); } });
+addEventListener("pagehide", () => sichere());
+document.addEventListener("gesturestart", e => e.preventDefault());
+let zuletzt = performance.now();
+setInterval(() => {
+  const j = performance.now(), d = Math.min(2, (j - zuletzt) / 1000); zuletzt = j;
+  if (document.hidden || document.querySelector("dialog")) return;
+  if (modus === "puzzle") { const s = tisch.spiel; if (s && !s.fertig && !tisch.laeuft) { s.sekunden += d; stand(); } } else if (brett.spiel && !brett.spiel.fertig && !brett.loest) { T.sekunden += d; stand(); }
+}, 1000);
+
+async function startePuzzle() {
+  try {
+    const d = await laufend.lade("puzzle"), blob = await laufend.lade("puzzleBild");
+    if (d && blob) {
+      const spiel = Spiel.ausObjekt(d.stand), bild = await aufCanvas(blob);
+      if (bild.width === spiel.schnitt.breite && bild.height === spiel.schnitt.hoehe) {
+        await zeigePuzzle(spiel, bild, blob, { id: d.id, name: d.name, geaendert: d.geaendert, davor: d.davor, titel: d.titel });
+        Object.assign(tisch, d.ansicht); tisch.neu(); leisten();
+        return;
+      }
+    }
+  } catch { /* unbrauchbarer Stand: neu beginnen */ }
+  const b = await bildAus(`motive/${MOTIVE[0]}.jpg`), [w, h] = masse(b), hoch = innerWidth < innerHeight, f = mittig(b, hoch ? 3 / 4 : w / h);
+  const [sp, ze] = raster(opt.teile, f[2], f[3]);
+  await beginnePuzzle({ bild: zuschneiden(b, f, 1600), sp, ze, drehen: false, name: MOTIVE[0] });
+}
+
+wendeOptionenAn();
+try { if (navigator.serviceWorker && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (f) { /* ohne Offline-Betrieb */ }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (f) { /* nicht nötig */ }
+window.puzzle = { tisch, brett, P, opt, wechsle };      // für Tests in der Konsole
+wechsle(opt.start === "tausch" || (opt.start === "zuletzt" && opt.zuletzt === "tausch") ? "tausch" : "puzzle")
+  .then(() => { window.gestartet = true; }, f => window.zeigeFehler(f));
+
+return {  };
+})();
+</script>
 </body>
 </html>

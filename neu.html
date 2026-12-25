@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzle zurücksetzen</title></head>
+<body style="font: 17px/1.5 -apple-system, sans-serif; margin: 24px; background: #23252b; color: #eceef2">
+<h1 style="font-size: 22px">Puzzle: alte Dateien entfernen</h1>
+<p id="stand">Bitte kurz warten ...</p>
+<p><a id="weiter" href="index.html" style="display: inline-block; padding: 12px 22px; border-radius: 8px; background: #2f7fb8; color: white; text-decoration: none">Puzzle öffnen</a></p>
+<pre id="info" style="white-space: pre-wrap; word-break: break-word; font-size: 13px; color: #a9afbb"></pre>
+<script>
+// Bewusst altes JavaScript. Löscht nur Programmdateien, keine gespeicherten Puzzles.
+var info = document.getElementById("info"), stand = document.getElementById("stand");
+function zeile(t) { info.textContent += t + "\n"; }
+document.getElementById("weiter").href = "index.html?neu=" + new Date().getTime();
+window.onerror = function (m) { zeile("Fehler: " + m); };
+zeile("Fassung 20261225-987331");
+zeile(navigator.userAgent);
+zeile("Fenster " + innerWidth + " x " + innerHeight + ", Schirm " + screen.width + " x " + screen.height + ", Punktdichte " + devicePixelRatio);
+try { localStorage.setItem("probe", "1"); localStorage.removeItem("probe"); zeile("Speicher: ja"); } catch (f) { zeile("Speicher: nein, " + f.message); }
+zeile("Puzzlespeicher: " + (window.indexedDB ? "ja" : "nein"));
+var offen = 2;
+function fertig() { offen--; if (offen === 0) stand.textContent = "Fertig. Jetzt auf Puzzle öffnen tippen."; }
+try {
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (l) {
+    var n = 0; for (var i = 0; i < l.length; i++) if (l[i].scope === new URL("./", location.href).href) { l[i].unregister(); n++; }
+    zeile("Offline-Dienst: " + n + " entfernt"); fertig();
+  }, function (f) { zeile("Offline-Dienst: " + f.message); fertig(); });
+  else { zeile("Offline-Dienst: nicht vorhanden"); fertig(); }
+} catch (f) { zeile("Offline-Dienst: " + f.message); fertig(); }
+try {
+  if (window.caches) caches.keys().then(function (l) {
+    var n = 0; for (var i = 0; i < l.length; i++) if (l[i].indexOf("puzzle-") === 0) { caches["delete"](l[i]); n++; }
+    zeile("Zwischenspeicher: " + n + " entfernt"); fertig();
+  }, function (f) { zeile("Zwischenspeicher: " + f.message); fertig(); });
+  else { zeile("Zwischenspeicher: nicht vorhanden"); fertig(); }
+} catch (f) { zeile("Zwischenspeicher: " + f.message); fertig(); }
+</script></body></html>
