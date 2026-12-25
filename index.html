@@ -137,7 +137,7 @@ window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(
 setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
 </script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
-<script>window.FASSUNG = "20261225-987331";</script>
+<script>window.FASSUNG = "20261225-44fcd2";</script>
 <script>
 "use strict";
 const MODUL = {};
@@ -369,6 +369,17 @@ class Spiel {
     const auf = [...this.gruppen.values()].filter(g => !g.ablage && erlaubt(g));
     this.verteile(auf.filter(g => g.teile.size === 1), null,
       [...auf.filter(g => g.teile.size > 1).map(g => this.kasten(g)), this.rahmen()]);
+  }
+  richteAuf() {                             // alle Teile an Ort und Stelle richtig herum drehen
+    for (const g of this.gruppen.values()) { while (g.drehung) this.dreheGruppe(g); this.halteAmTisch(g); }
+    this.drehen = false;
+  }
+  verdrehe() {                              // nur lose Teile; Verbundenes und richtig Liegendes bleibt
+    this.drehen = true;
+    for (const g of this.gruppen.values()) {
+      const liegt = g.drehung === 0 && Math.hypot(g.x, g.y) <= 0.3 * this.schnitt.zelle;
+      if (g.teile.size === 1 && !liegt) for (let i = this.z.ganz(0, 3); i > 0; i--) this.dreheGruppe(g);
+    }
   }
   ausAblage(nr, mitte) {
     const alle = [...this.gruppen.values()], heraus = alle.filter(g => g.ablage === nr);
@@ -1095,6 +1106,7 @@ class Puzzletisch {
     const [g, t] = this.finde(x, y, 10);
     this.markiere(g ? [t] : this.reihe().filter(h => h.teile.size === 1 && this.imRahmen(h)).map(h => h.nr));
   }
+  wechsleDrehung() { this.geprueft.clear(); if (this.spiel.drehen) this.spiel.richteAuf(); else this.spiel.verdrehe(); this.neu(); this.melde.stand(true); }
   raeumeAuf() { this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt); this.einpassen(); this.melde.stand(true); }
   ausAblage(nr) {
     const h = this.spiel.ausAblage(nr, this.welt(this.b / 2, this.h / 2));
@@ -1625,6 +1637,10 @@ const AKTIONEN = {
     ["Neu mischen", () => beginneTausch(brett.bild, brett.spiel.spalten, brett.spiel.zeilen), null, "m"],
   ],
 };
+function drehungWechseln() {
+  tisch.stopp(); tisch.wechsleDrehung();
+  melde(tisch.spiel.drehen ? "Lose Teile sind jetzt verdreht. Antippen oder Rechtsklick dreht sie." : "Alle Teile liegen jetzt richtig herum.");
+}
 const MENUE = {
   puzzle: [["Bildertausch spielen", () => wechsle("tausch")], ["Neues Puzzle …", neuesPuzzle], ["Laden …", ladeDialog], ["Speichern", () => speichere()], ["Speichern unter …", () => speichere(true)]],
   tausch: [["Puzzle spielen", () => wechsle("puzzle")], ["Neues Spiel …", neuerTausch]],
@@ -1648,7 +1664,8 @@ function leisten() {
 }
 async function menue() {
   const wert = await frage(modus === "puzzle" ? (P.name ? `Puzzle „${P.name}“` : "Puzzle") : "Bildertausch", el("div", { klasse: "menue" }), [["Schließen", null]], "", (d, zu) => {
-    const alle = [...MENUE[modus], ...versteckt, ["Optionen …", optionenDialog], ["Hilfe", hilfe]];
+    const lage = modus === "puzzle" && tisch.spiel && !tisch.spiel.fertig ? [[tisch.spiel.drehen ? "Teile aufrichten" : "Teile verdrehen", drehungWechseln]] : [];
+    const alle = [...MENUE[modus], ...lage, ...versteckt, ["Optionen …", optionenDialog], ["Hilfe", hilfe]];
     d.querySelector(".inhalt").append(el("p", { klasse: "hinweis", textContent: `Fassung ${window.FASSUNG || "Entwicklung"}` }));
     if (document.fullscreenEnabled) alle.push([document.fullscreenElement ? "Vollbild beenden" : "Vollbild", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())]);
     d.querySelector(".menue").append(...alle.map((x, i) => { const k = knopf(x[0], () => zu(x[1]), i === 0 ? "wichtig" : x[2] && x[2]() ? "an" : ""); k.disabled = x.length > 3 && !bereit(x); return k; }));
@@ -1689,7 +1706,7 @@ async function optionenDialog() {
 }
 function wendeOptionenAn() { tisch.pruefen = opt.pruefen; brett.pruefen = opt.pruefenTausch; tisch.setzeTisch(opt.tisch); tisch.geprueft.clear(); brett.geprueft.clear(); tisch.male(); brett.male(); }
 function hilfe() {
-  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
+  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
     : [["Tauschen", "Zieh ein Teil auf einen anderen Platz, die beiden tauschen."], ["Gruppen", "Passende Nachbarn wachsen zusammen und bewegen sich gemeinsam. Was im Weg liegt, rückt in die frei gewordenen Plätze."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt richtiger Platz, rot falscher. Neben dem Brett werden alle geprüft. In den Optionen lässt sich der Rahmen dauerhaft einschalten."], ["Tipp", "Zeigt eine Gruppe (gelb) und ihren endgültigen Platz (blau)."], ["Lösen", "Spielt die Lösung Zug für Zug vor. Ein Tipp aufs Brett hält sie an."]];
   return frage("Hilfe", el("dl", { klasse: "hilfe" }, ...l.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])), [["Schließen", null, true]]);
 }
