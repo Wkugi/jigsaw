@@ -66,6 +66,7 @@ export class Puzzletisch {
   constructor(canvas, melde) {
     Object.assign(this, { canvas, c: canvas.getContext("2d"), melde, spiel: null, sicht: { x: 0, y: 0, f: 1 }, zeiger: new Map() });
     Object.assign(this, { untergrund: false, nurRand: false, herausnehmen: false, pruefen: "wunsch", gesperrt: false, tempo: 2, laeuft: false });
+    this.erlaubt = g => !this.nurRand || g.teile.size > 1 || this.spiel.hatRand(g);
     this.ruhe = flaeche(1, 1); this.ruheOk = false; this.oben = 0; this.zug = null; this.leuchtet = new Set(); this.geprueft = new Map();
     this.setzeTisch("Filz grün");
     canvas.addEventListener("pointerdown", e => this._runter(e));
@@ -73,7 +74,7 @@ export class Puzzletisch {
     for (const n of ["pointerup", "pointercancel"]) canvas.addEventListener(n, e => this._hoch(e));
     canvas.addEventListener("contextmenu", e => e.preventDefault());
     canvas.addEventListener("wheel", e => { e.preventDefault(); if (this.spiel) this.zoome(1.0016 ** -(e.deltaY * (e.deltaMode ? 30 : 1)), ...this._ort(e)); }, { passive: false });
-    new ResizeObserver(() => this.groesse()).observe(canvas);
+    if (window.ResizeObserver) new ResizeObserver(() => this.groesse()).observe(canvas); else addEventListener("resize", () => this.groesse());
   }
   // --------------------------------------------------------------- Aufbau, Sicht
   setzeTisch(name) {
@@ -105,7 +106,6 @@ export class Puzzletisch {
   neu() { this.ruheOk = false; this.male(); }
   male() { if (!this._bestellt) { this._bestellt = true; requestAnimationFrame(() => { this._bestellt = false; if (this.spiel && this.b) this._zeichne(); }); } }
   _ebene(g) { g.z = -g.teile.size * 1e6 + ++this.oben; }
-  erlaubt = g => !this.nurRand || g.teile.size > 1 || this.spiel.hatRand(g);
   sichtbar(g) { return !g.ablage && this.erlaubt(g); }
   reihe() { return [...this.spiel.gruppen.values()].filter(g => this.sichtbar(g)).sort((a, b) => a.z - b.z); }
   welt(x, y) { const s = this.sicht; return [(x - s.x) / s.f, (y - s.y) / s.f]; }

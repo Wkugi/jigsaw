@@ -10,7 +10,7 @@ export class Tauschbrett {
     canvas.addEventListener("pointerup", e => this._hoch(e, true));
     canvas.addEventListener("pointercancel", e => this._hoch(e, false));
     canvas.addEventListener("contextmenu", e => e.preventDefault());
-    new ResizeObserver(() => this.groesse()).observe(canvas);
+    if (window.ResizeObserver) new ResizeObserver(() => this.groesse()).observe(canvas); else addEventListener("resize", () => this.groesse());
   }
   lade(spiel, bild) {
     this.halteAn(); clearTimeout(this._lang);
@@ -30,7 +30,6 @@ export class Tauschbrett {
     this.tb = this.bb / this.spiel.spalten; this.th = this.bh / this.spiel.zeilen;
     this.pix = document.createElement("canvas"); this.pix.width = Math.round(this.bb * this.dpr); this.pix.height = Math.round(this.bh * this.dpr);
     const p = this.pix.getContext("2d"); p.imageSmoothingQuality = "high"; p.drawImage(this.bild, 0, 0, this.pix.width, this.pix.height);
-    this.muster = this.c.createPattern(this.pix, "no-repeat");
     this.versatz.clear(); this.male();
   }
   male() { if (!this._bestellt) { this._bestellt = true; requestAnimationFrame(t => { this._bestellt = false; if (this.spiel && this.pix) this._zeichne(t); }); } }
@@ -48,9 +47,13 @@ export class Tauschbrett {
     return p;
   }
   _teil(i, dx, dy) {
-    const c = this.c, t = this.spiel.feld[i], [x, y] = this.ort(i), form = this._form(i, x + dx, y + dy), f = 1 / this.dpr;
-    this.muster.setTransform(new DOMMatrix([f, 0, 0, f, x + dx - (t % this.spiel.spalten) * this.tb, y + dy - Math.floor(t / this.spiel.spalten) * this.th]));
-    c.fillStyle = this.muster; c.fill(form);
+    // Bewusst Ausschneiden und drawImage: verschobene Füllmuster malt Safari auf iPad und iPhone nur teilweise.
+    const c = this.c, t = this.spiel.feld[i], [x, y] = this.ort(i), form = this._form(i, x + dx, y + dy);
+    const s = t % this.spiel.spalten, z = Math.floor(t / this.spiel.spalten), rand = 1, fx = this.pix.width / this.bb, fy = this.pix.height / this.bh;
+    const u0 = Math.max(0, s * this.tb - rand), v0 = Math.max(0, z * this.th - rand), u1 = Math.min(this.bb, (s + 1) * this.tb + rand), v1 = Math.min(this.bh, (z + 1) * this.th + rand);
+    c.save(); c.clip(form);
+    c.drawImage(this.pix, u0 * fx, v0 * fy, (u1 - u0) * fx, (v1 - v0) * fy, x + dx + u0 - s * this.tb, y + dy + v0 - z * this.th, u1 - u0, v1 - v0);
+    c.restore();
     const g = this.glanz.get(t);
     if (g) { c.fillStyle = `rgba(255,255,255,${.6 * g})`; c.fill(form); }
   }

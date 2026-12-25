@@ -30,6 +30,18 @@
   <button type="button" id="autoZurueck" hidden>Zum Stand davor</button>
 </section>
 <footer id="unten"><div id="ablagen"></div><div id="stand"></div></footer>
+<script>
+// Bewusst altes JavaScript: meldet auf der Seite, wenn das Programm nicht starten kann.
+window.zeigeFehler = function (f) {
+  if (window.gestartet) return;
+  var k = document.getElementById("startfehler");
+  if (!k) { k = document.createElement("pre"); k.id = "startfehler"; document.body.appendChild(k); }
+  k.textContent = "Das Puzzle konnte nicht starten.\n\n" + (f && (f.stack ? f.message + "\n" + f.stack : f.message) || f) + "\n\n" + navigator.userAgent;
+};
+window.addEventListener("error", function (e) { var z = e.target; if (z && z.tagName && z.tagName !== "SCRIPT") return; window.zeigeFehler(e.error || e.message || ("Datei fehlt: " + (e.target && (e.target.src || e.target.href)))); }, true);
+window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(e.reason); });
+setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
+</script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
 <script type="module" src="js/app.js"></script>
 </body>

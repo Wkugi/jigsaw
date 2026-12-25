@@ -6,6 +6,7 @@ import { MUSTER, zeichneMuster } from "./muster.js";
 import { MOTIVE } from "./motive.js";
 import { spiele, laufend, optionen, merkeOptionen } from "./speicher.js";
 
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...k) { this.textContent = ""; this.append(...k); };
 const $ = s => document.querySelector(s);
 const opt = Object.assign({ start: "puzzle", pruefen: "wunsch", pruefenTausch: "wunsch", tisch: "Filz grün", tempo: 2, teile: 48, drehen: false, spalten: 4, zeilen: 5, quadrat: true }, optionen());
 const merke = () => merkeOptionen(opt);
@@ -32,7 +33,12 @@ function frage(titel, inhalt, knoepfe, klasse = "", bereit) {
     d.append(el("h2", { textContent: titel }), el("div", { klasse: "inhalt" }, inhalt),
       el("div", { klasse: "knoepfe" }, ...knoepfe.map(([t, w, wichtig]) => { const k = knopf(t, () => zu(w), wichtig ? "wichtig" : ""); if (wichtig) k.dataset.wichtig = 1; return k; })));
     d.addEventListener("close", () => { d.remove(); ja(wert); });
-    document.body.append(d); d.showModal();
+    document.body.append(d);
+    if (!d.showModal) {                      // iOS vor 15.4 kennt <dialog> noch nicht
+      const grund = el("div", { klasse: "abdunkeln" }); d.before(grund); d.classList.add("ersatz");
+      d.close = () => { grund.remove(); d.dispatchEvent(new Event("close")); }; d.showModal = () => d.setAttribute("open", "");
+    }
+    d.showModal();
     if (bereit) bereit(d, zu);
   });
 }
@@ -48,7 +54,9 @@ const zeile = (name, ...k) => el("div", { klasse: "zeile" }, el("span", { klasse
 // ---------------------------------------------------------------------- Bilder
 async function bildAus(quelle) {
   const url = typeof quelle === "string" ? quelle : URL.createObjectURL(quelle);
-  try { const b = new Image(); b.src = url; await b.decode(); return b; } finally { if (typeof quelle !== "string") URL.revokeObjectURL(url); }
+  try {      // onload statt decode(): Safari lehnt decode() bei großen Bildern gelegentlich ab
+    return await new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = () => nein(new Error("Bild nicht lesbar: " + (typeof quelle === "string" ? quelle : "Foto"))); b.src = url; });
+  } finally { if (typeof quelle !== "string") URL.revokeObjectURL(url); }
 }
 const masse = b => [b.naturalWidth || b.width, b.naturalHeight || b.height];
 function zuschneiden(bild, [x, y, b, h], seite) {
@@ -130,7 +138,7 @@ async function neuDialog(art) {
   const inhalt = el("div", { klasse: "wahl" },
     el("div", {}, el("div", { klasse: "zeile" }, knopf("Eigenes Foto …", () => datei.click(), "wichtig"), knopf("Andere Muster", () => { muster = MUSTER.map(a => [a, zufallszahl()]); fuelle(name); }), datei), gitter),
     el("div", {}, flaeche, zeile("Ausschnitt", groesse), ...einst));
-  const beob = new ResizeObserver(male);
+  const beob = window.ResizeObserver ? new ResizeObserver(male) : { observe() { setTimeout(male, 50); }, disconnect() {} };
   const ok = await frage(puzzle ? "Neues Puzzle" : "Neuer Bildertausch", inhalt, [["Abbrechen", null], ["Starten", true, true]], "breit", () => { beob.observe(flaeche); fuelle(); });
   beob.disconnect();
   if (!ok || !bild) return null;
@@ -227,7 +235,7 @@ async function neuerTausch() { brett.halteAn(); const e = await neuDialog("tausc
 async function ueberraschung() {
   let b = null;
   if (Math.random() < .4) try { b = await bildAus(`motive/${MOTIVE[Math.floor(Math.random() * MOTIVE.length)]}.jpg`); } catch { /* dann ein Muster */ }
-  b ||= zeichneMuster(MUSTER[Math.floor(Math.random() * MUSTER.length)], zufallszahl());
+  if (!b) b = zeichneMuster(MUSTER[Math.floor(Math.random() * MUSTER.length)], zufallszahl());
   const [w, h] = masse(b); beginneTausch(zuschneiden(b, mittig(b, opt.quadrat ? opt.spalten / opt.zeilen : w / h), 1600), opt.spalten, opt.zeilen);
 }
 
@@ -348,7 +356,7 @@ addEventListener("keydown", e => {
   if (modus === "puzzle" && tisch.spiel && (t === "+" || t === "-")) { tisch.zoome(t === "+" ? 1.25 : .8); return; }
   const a = AKTIONEN[modus].find(x => x[3] === t); if (a && bereit(a)) a[1]();
 });
-addEventListener("visibilitychange", () => { if (document.hidden) { if (modus === "puzzle") sichere(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (modus === "puzzle") sichere(); } });
 addEventListener("pagehide", () => sichere());
 document.addEventListener("gesturestart", e => e.preventDefault());
 let zuletzt = performance.now();
@@ -376,7 +384,13 @@ async function startePuzzle() {
 }
 
 wendeOptionenAn();
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  const alt = navigator.serviceWorker.controller, seit = Date.now();
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  // neue Fassung kurz nach dem Start gleich übernehmen
+  navigator.serviceWorker.addEventListener("controllerchange", async () => { if (alt && Date.now() - seit < 20000 && !document.querySelector("dialog")) { await sichere(); location.reload(); } });
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-await wechsle(opt.start === "tausch" || (opt.start === "zuletzt" && opt.zuletzt === "tausch") ? "tausch" : "puzzle");
 window.puzzle = { tisch, brett, P, opt, wechsle };      // für Tests in der Konsole
+wechsle(opt.start === "tausch" || (opt.start === "zuletzt" && opt.zuletzt === "tausch") ? "tausch" : "puzzle")
+  .then(() => { window.gestartet = true; }, f => window.zeigeFehler(f));
