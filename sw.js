@@ -1,5 +1,5 @@
 // Von web_bauen.py erzeugt, nicht von Hand ändern.
-const FASSUNG = "puzzle-20261226-6bb234";
+const FASSUNG = "puzzle-20261226-982dae";
 const DATEIEN = ["./", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "motive/Ballonnacht.jpg", "motive/Ballons.jpg", "motive/Bergsee.jpg", "motive/Buntglas.jpg", "motive/Drache.jpg", "motive/Herbstwald.jpg", "motive/Kaffeehaus.jpg", "motive/Leuchtturm.jpg", "motive/Nachtstadt.jpg", "motive/Obstmarkt.jpg", "motive/Papageien.jpg", "motive/Schmetterlinge.jpg", "motive/Unterwasser.jpg", "motive/Weltall.jpg", "motive/mini/Ballonnacht.jpg", "motive/mini/Ballons.jpg", "motive/mini/Bergsee.jpg", "motive/mini/Buntglas.jpg", "motive/mini/Drache.jpg", "motive/mini/Herbstwald.jpg", "motive/mini/Kaffeehaus.jpg", "motive/mini/Leuchtturm.jpg", "motive/mini/Nachtstadt.jpg", "motive/mini/Obstmarkt.jpg", "motive/mini/Papageien.jpg", "motive/mini/Schmetterlinge.jpg", "motive/mini/Unterwasser.jpg", "motive/mini/Weltall.jpg"];
 // Eine Antwort nach Umleitung lehnt Safari für Seitenaufrufe ab, deshalb als neue Antwort ablegen.
 const rein = a => a.redirected ? a.blob().then(b => new Response(b, { status: 200, headers: { "Content-Type": a.headers.get("Content-Type") || "" } })) : Promise.resolve(a);

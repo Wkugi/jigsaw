@@ -137,7 +137,7 @@ window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(
 setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
 </script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
-<script>window.FASSUNG = "20261226-6bb234";</script>
+<script>window.FASSUNG = "20261226-982dae";</script>
 <script>
 "use strict";
 const MODUL = {};
@@ -1844,7 +1844,7 @@ function schalte(was, an = !tisch[was]) { tisch[was] = an; tisch.neu(); leisten(
 let vorlageAn = false, autoAn = false, versteckt = [];
 const AKTIONEN = {
   puzzle: [
-    ["Vorlage", () => { vorlageAn = !vorlageAn; leisten(); }, () => vorlageAn && tisch.hilfen, "v", true, () => tisch.hilfen],
+    ["Vorlage", () => { vorlageAn = !vorlageAn; leisten(); }, () => vorlageAn, "v", true],
     ["Tipp", () => { if (!tisch.tipp()) melde("Kein passendes Paar auf dem Tisch sichtbar."); }, null, "t", true, () => tisch.hilfen && !tisch.laeuft && !tisch.spiel.fertig],
     ["Nur Rand", () => schalte("nurRand"), () => tisch.nurRand, "n", false, () => tisch.hilfen && !tisch.laeuft],
     ["Untergrund", () => schalte("untergrund"), () => tisch.untergrund, "u", false, () => tisch.hilfen],
@@ -1873,7 +1873,7 @@ async function hilfenWechseln() {
   tisch.stopp();
   const s = tisch.spiel, p = (...t) => el("div", {}, ...t.map(x => el("p", { textContent: x })));
   if (tisch.hilfen) {
-    if (!await frage("Ohne Hilfen spielen", p("Vorlage, Untergrund, Nur Rand, Tipp, Platz zeigen, Prüfrahmen, Automatik und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet.",
+    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Nur Rand, Tipp, Platz zeigen, Prüfrahmen, Automatik und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
       "Achtung: Schaltest du die Hilfen später wieder ein, wird das ganze Puzzle zurückgesetzt. Alle Teile werden getrennt und neu gemischt, die Zeit beginnt bei null."), [["Abbrechen", null], ["Ohne Hilfen spielen", true, true]])) return;
     s.ohneHilfen = s.verbunden; wendeHilfenAn();
   } else {
@@ -1900,7 +1900,7 @@ function leisten() {
   versteckt = [];
   for (const wichtig of [false, true]) for (let i = a.length - 1; i >= 0 && l.scrollWidth > l.clientWidth; i--) if (!!a[i][4] === wichtig) { k[i].remove(); versteckt.unshift(a[i]); }
   $("#tisch").hidden = $("#ablagen").hidden = modus !== "puzzle"; $("#brett").hidden = modus !== "tausch";
-  $("#vorlage").hidden = !vorlageAn || (modus === "puzzle" && !tisch.hilfen);
+  $("#vorlage").hidden = !vorlageAn;
   $("#auto").hidden = !(autoAn && modus === "puzzle");
   $("#autoStart").textContent = tisch.laeuft ? "Anhalten" : P.davor ? "Weiterbauen" : "Starten";
   $("#autoStart").disabled = !tisch.spiel || (!tisch.laeuft && tisch.spiel.fertig);
@@ -1954,7 +1954,7 @@ async function optionenDialog() {
 }
 function wendeOptionenAn() { tisch.pruefen = opt.pruefen; brett.pruefen = opt.pruefenTausch; tisch.setzeTisch(opt.tisch); tisch.geprueft.clear(); brett.geprueft.clear(); tisch.male(); brett.male(); }
 function hilfe() {
-  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
+  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
     : [["Tauschen", "Zieh ein Teil auf einen anderen Platz, die beiden tauschen."], ["Gruppen", "Passende Nachbarn wachsen zusammen und bewegen sich gemeinsam. Was im Weg liegt, rückt in die frei gewordenen Plätze."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt richtiger Platz, rot falscher. Neben dem Brett werden alle geprüft. In den Optionen lässt sich der Rahmen dauerhaft einschalten."], ["Tipp", "Zeigt eine Gruppe (gelb) und ihren endgültigen Platz (blau)."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Der Pfeil zeigt, wohin es gehört."], ["Lösen", "Spielt die Lösung Zug für Zug vor. Ein Tipp aufs Brett hält sie an."]];
   return frage("Hilfe", el("dl", { klasse: "hilfe" }, ...l.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])), [["Schließen", null, true]]);
 }
