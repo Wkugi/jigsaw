@@ -12,7 +12,7 @@ var info = document.getElementById("info"), stand = document.getElementById("sta
 function zeile(t) { info.textContent += t + "\n"; }
 document.getElementById("weiter").href = "index.html?neu=" + new Date().getTime();
 window.onerror = function (m) { zeile("Fehler: " + m); };
-zeile("Fassung 20261226-697c15");
+zeile("Fassung 20261226-6bb234");
 zeile(navigator.userAgent);
 zeile("Fenster " + innerWidth + " x " + innerHeight + ", Schirm " + screen.width + " x " + screen.height + ", Punktdichte " + devicePixelRatio);
 try { localStorage.setItem("probe", "1"); localStorage.removeItem("probe"); zeile("Speicher: ja"); } catch (f) { zeile("Speicher: nein, " + f.message); }
