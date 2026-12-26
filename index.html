@@ -71,6 +71,9 @@ select { min-height: 42px; padding: 0 10px; border: 1px solid var(--linie); bord
 .zeile.eng { gap: 5px; flex-wrap: nowrap; } .zeile.eng button { min-width: 0; flex: 1; padding: 0 3px; }
 .menue { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .menue button { min-height: 50px; }
+.filter button { display: flex; align-items: center; justify-content: flex-start; text-align: left; }
+.filter svg { flex: none; margin-right: 8px; }
+.filter button.an { background: var(--blau); }
 .hinweis { color: var(--matt); font-size: 14px; }
 .wahl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .wahl > div { min-width: 0; }
@@ -137,7 +140,7 @@ window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(
 setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
 </script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
-<script>window.FASSUNG = "20261226-982dae";</script>
+<script>window.FASSUNG = "20261226-c02085";</script>
 <script>
 "use strict";
 const MODUL = {};
@@ -180,6 +183,10 @@ function raster(anzahl, breite, hoehe) {
   }
   return [bestes[1], bestes[2]];
 }
+
+// Teilearten für den Filter: Kennung (siehe Schnitt.form) und Name
+const INNENFORMEN = { NNNN: "4 Nasen", LNNN: "3 Nasen, 1 Loch", LNLN: "2 Nasen gegenüber", LLNN: "2 Nasen über Eck", LLLN: "1 Nase, 3 Löcher", LLLL: "4 Löcher" };
+const filtername = f => ({ rand: "Nur Rand", ecken: "Nur Ecken" })[f] || INNENFORMEN[f] || (f.split("G").length > 2 ? "Ecken dieser Form" : "Randteile dieser Form");
 
 class Schnitt {
   constructor(spalten, zeilen, breite, hoehe, startwert, kanten) {
@@ -232,6 +239,14 @@ class Schnitt {
     return [this.waagrecht[z][s], this.senkrecht[s + 1][z],
       [...this.waagrecht[z + 1][s]].reverse(), [...this.senkrecht[s][z]].reverse()];
   }
+  form(nr) {                                // Teileart im Uhrzeigersinn: G gerade, L Loch, N Nase; unabhängig von der Drehung
+    const t = this.umriss(nr).map(k => {
+      if (k.length === 2) return "G";
+      const a = k[0], b = k[k.length - 1], p = k[4];
+      return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < 0 ? "N" : "L";
+    }).join("");
+    return [0, 1, 2, 3].map(i => t.slice(i) + t.slice(0, i)).sort()[0];
+  }
   mitte(nr) { const [z, s] = divmod(nr, this.spalten); return [(s + 0.5) * this.tb, (z + 0.5) * this.th]; }
 }
 
@@ -248,6 +263,7 @@ class Spiel {
     this.schnitt = new Schnitt(spalten, zeilen, breite, hoehe, startwert, kanten);
     Object.assign(this, { startwert, drehen, sekunden: 0, automatik: false, ohneHilfen: null, anzahl: spalten * zeilen, format: 1.7 });
     this.gruppen = new Map(); this.gruppeVon = [];
+    this.formen = Array.from({ length: this.anzahl }, (_, i) => this.schnitt.form(i));
     for (let i = 0; i < this.anzahl; i++) { this._neu([i], 0, 0, 0, 0); }
     this.schritt = (this.anzahl <= 520 ? 1.5 : 1.36) * Math.max(this.schnitt.tb, this.schnitt.th);
     this.z = new Zufall();
@@ -273,7 +289,11 @@ class Spiel {
     const [z, s] = divmod(t, this.schnitt.spalten);
     return z === 0 || s === 0 || z === this.schnitt.zeilen - 1 || s === this.schnitt.spalten - 1;
   }
-  hatRand(g) { for (const t of g.teile) if (this.istRand(t)) return true; return false; }
+  zeigt(f, g) {                             // Verbundenes bleibt beim Filter immer sichtbar
+    const a = this.formen[g.nr], gerade = a.split("G").length - 1;
+    return !f || g.teile.size > 1 || f === a || (f === "rand" && gerade > 0) || (f === "ecken" && gerade > 1);
+  }
+  lose(f) { let n = 0; for (const g of this.gruppen.values()) if (g.teile.size === 1 && !g.ablage && this.zeigt(f, g)) n++; return n; }
   ausdehnung(g) {
     let s0 = 1e9, s1 = -1, z0 = 1e9, z1 = -1;
     for (const t of g.teile) {
@@ -502,7 +522,7 @@ class Tauschspiel {
   }
 }
 
-return { Zufall, raster, Schnitt, ABLAGEN, drehe, Spiel, Tauschspiel };
+return { Zufall, raster, INNENFORMEN, filtername, Schnitt, ABLAGEN, drehe, Spiel, Tauschspiel };
 })();
 MODUL.baumeister = (() => {
 // Plant das automatische Bauen wie ein Mensch; Übertragung von baumeister.py.
@@ -978,11 +998,11 @@ class Teilebilder {
 }
 
 class Puzzletisch {
-  // melde: stand, verbunden, geloest, innenteil, ablageBei(x, y), ziel(nr), automatikEnde
+  // melde: stand, verbunden, geloest, filterStoert, art(form), ablageBei(x, y), ziel(nr), automatikEnde
   constructor(canvas, melde) {
     Object.assign(this, { canvas, c: canvas.getContext("2d"), melde, spiel: null, sicht: { x: 0, y: 0, f: 1 }, zeiger: new Map() });
-    Object.assign(this, { untergrund: false, nurRand: false, platzZeigen: false, platz: null, platzRueck: false, herausnehmen: false, pruefen: "wunsch", gesperrt: false, tempo: 2, laeuft: false });
-    this.erlaubt = g => !this.nurRand || g.teile.size > 1 || this.spiel.hatRand(g);
+    Object.assign(this, { untergrund: false, filter: "", artWaehlen: false, platzZeigen: false, platz: null, platzRueck: false, herausnehmen: false, pruefen: "wunsch", gesperrt: false, tempo: 2, laeuft: false });
+    this.erlaubt = g => this.spiel.zeigt(this.filter, g);
     this.ruhe = flaeche(1, 1); this.ruheOk = false; this.oben = 0; this.zug = null; this.leuchtet = new Set(); this.geprueft = new Map();
     this.setzeTisch("Filz grün");
     canvas.addEventListener("pointerdown", e => this._runter(e));
@@ -1146,7 +1166,7 @@ class Puzzletisch {
     const [t, l] = f, g = this.spiel.gruppe(t);
     if (g.drehung === l[2] && Math.hypot(g.x - l[0], g.y - l[1]) <= .3 * this.spiel.schnitt.zelle) this.markiere([t], true);
     else if (g.ablage) this.melde.inAblage(g.ablage);
-    else { if (!this.erlaubt(g)) this.melde.innenteil(); this._zeigeZiel(g, l, true); }
+    else { if (!this.erlaubt(g)) this.melde.filterStoert(); this._zeigeZiel(g, l, true); }
     return true;
   }
   ohnePlatz() { clearTimeout(this._platzUhr); if (this.platz) { this.platz = null; this.male(); } }
@@ -1183,7 +1203,7 @@ class Puzzletisch {
     const [g, teil] = this.gesperrt ? [null, null] : this.finde(x, y, this.finger ? 14 : 0);
     if (!g) { this.schub = [x, y]; return; }
     const heraus = (this.herausnehmen || e.ctrlKey || e.metaKey) && g.teile.size > 1;
-    this.zug = { g, letzter: this.welt(x, y), bewegt: false, heraus: heraus ? teil : null };
+    this.zug = { g, teil, letzter: this.welt(x, y), bewegt: false, heraus: heraus ? teil : null };
     if (heraus) this.leuchtet = new Set([teil]);
     this.neu();
   }
@@ -1205,9 +1225,10 @@ class Puzzletisch {
     z.bewegt = true;
     if (z.heraus !== null) {
       const t = z.heraus; z.heraus = null; this.leuchtet.clear();
-      for (const g of this.spiel.loese(t)) this._ebene(g);
+      const nachher = new Set();
+      for (const g of this.spiel.loese(t)) { this._ebene(g); nachher.add(g.nr); }
       z.g = this.spiel.gruppe(t);
-      if (this.nurRand && !this.spiel.istRand(t)) this.melde.innenteil();
+      if ([...this.spiel.gruppen.values()].some(g => nachher.has(g.nr) && !this.erlaubt(g))) this.melde.filterStoert();
       this.neu();
     }
     const w = this.welt(x, y); z.g.x += w[0] - z.letzter[0]; z.g.y += w[1] - z.letzter[1]; z.letzter = w;
@@ -1218,7 +1239,7 @@ class Puzzletisch {
     clearTimeout(this._lang);
     if (!this.zeiger.delete(e.pointerId)) return;
     if (this.zweiAktiv) { this.zwei = null; if (!this.zeiger.size) this.zweiAktiv = false; return; }
-    const leer = this.schub && this.platzZeigen && !this.gesperrt && !this.geprueftJetzt && e.type === "pointerup";
+    const leer = this.schub && this.platzZeigen && !this.artWaehlen && !this.gesperrt && !this.geprueftJetzt && e.type === "pointerup";
     this.schub = null;
     if (leer) { const [x, y] = this._ort(e); if (Math.hypot(x - this.start[0], y - this.start[1]) < 7) this.zeigeTeilFuer(x, y); }
     this._ablegen(e.type === "pointerup" ? e : null);
@@ -1227,6 +1248,7 @@ class Puzzletisch {
     const z = this.zug;
     if (!z) return;
     this.zug = null; this.melde.ziel(0);
+    if (e && this.artWaehlen && !z.bewegt && !this.geprueftJetzt) { this.leuchtet.clear(); this._ebene(z.g); this.melde.art(this.spiel.formen[z.teil]); return; }
     if (z.heraus !== null) { this.leuchtet.clear(); this.neu(); return; }
     this._ebene(z.g); this.neu();
     if (!z.bewegt) { if (e && this.platzZeigen && !this.geprueftJetzt) { const o = this._ort(e); if (this.finde(...o)[0] || !this.zeigeTeilFuer(...o)) this.zeigePlatz(z.g); } else if (e && this.finger && !this.geprueftJetzt && this.spiel.drehen) this.dreheG(z.g); return; }
@@ -1538,7 +1560,7 @@ return { Tauschbrett };
 })();
 MODUL.app = (() => {
 // Oberfläche: Leisten, Dialoge, Speichern, Wechsel zwischen Puzzle und Bildertausch.
-const { ABLAGEN, Spiel, Tauschspiel, raster, Schnitt } = MODUL.logik;
+const { ABLAGEN, Spiel, Tauschspiel, raster, Schnitt, INNENFORMEN, filtername } = MODUL.logik;
 const { Puzzletisch, TISCHE } = MODUL.puzzle;
 const { Tauschbrett } = MODUL.tausch;
 const { MUSTER, zeichneMuster } = MODUL.muster;
@@ -1697,7 +1719,8 @@ const tisch = new Puzzletisch($("#tisch"), {
   stand(neu) { if (neu) { P.geaendert = true; sichereBald(); } stand(); },
   geloest() { const s = tisch.spiel; melde(`Geschafft! Alle ${s.anzahl} Teile sind an ihrem Platz. ${s.automatik ? "Die Automatik hat mitgebaut." : "Zeit: " + zeit(s.sekunden)}${s.ohneHilfen === null ? "" : s.ohneHilfen === 0 ? " Ganz ohne Hilfen!" : ` Ohne Hilfen ab ${Math.round(s.ohneHilfen * 100)} %.`}`, 9000); },
   inAblage(nr) { melde(`Das passende Teil liegt in Ablage ${nr}.`); this.ziel(nr); setTimeout(() => this.ziel(0), 2500); },
-  innenteil() { schalte("nurRand", false); },
+  filterStoert() { setzeFilter(""); },
+  art(form) { setzeFilter(form); },
   ablageBei(x, y) { const e = document.elementFromPoint(x, y), k = e && e.closest("#ablagen button"); return k ? +k.dataset.nr : 0; },
   ziel(nr) { document.querySelectorAll("#ablagen button").forEach(k => k.classList.toggle("ziel", +k.dataset.nr === nr)); },
   automatikEnde() { stand(); leisten(); sichere(); },
@@ -1708,11 +1731,11 @@ async function sichere() {
   clearTimeout(sicherUhr);
   if (!tisch.spiel) return;
   const { blob, ...rest } = P;
-  try { await laufend.schreibe("puzzle", { ...rest, stand: tisch.spiel.alsObjekt(), ansicht: { untergrund: tisch.untergrund, nurRand: tisch.nurRand } }); } catch { /* privates Fenster o. Ä. */ }
+  try { await laufend.schreibe("puzzle", { ...rest, stand: tisch.spiel.alsObjekt(), ansicht: { untergrund: tisch.untergrund, filter: tisch.filter } }); } catch { /* privates Fenster o. Ä. */ }
 }
 async function zeigePuzzle(spiel, bild, blob, angaben) {
   Object.assign(P, { id: null, name: null, geaendert: false, davor: null, titel: "Puzzle" }, angaben, { blob });
-  tisch.nurRand = tisch.herausnehmen = tisch.platzZeigen = false;
+  tisch.filter = ""; tisch.artWaehlen = tisch.herausnehmen = tisch.platzZeigen = false;
   try { await laufend.schreibe("puzzleBild", blob); } catch { /* s. o. */ }
   tisch.lade(spiel, bild); $("#vorlage img").src = bild.toDataURL("image/jpeg", .8);
   $("#meldung").hidden = true;
@@ -1841,12 +1864,40 @@ async function ueberraschung() {
 
 // ------------------------------------------------------------ Leisten und Stand
 function schalte(was, an = !tisch[was]) { tisch[was] = an; tisch.neu(); leisten(); sichereBald(); }
+// Filter: nur lose Teile einer Art zeigen, Verbundenes bleibt sichtbar
+function setzeFilter(f) {
+  tisch.filter = f; tisch.artWaehlen = false; tisch.ohnePlatz(); tisch.neu(); leisten(); sichereBald();
+  if (f) { const n = tisch.spiel.lose(f); melde(`${filtername(f)}: ${n} ${n === 1 ? "loses Teil" : "lose Teile"} auf dem Tisch.`); }
+}
+function waehleArt() {
+  tisch.artWaehlen = !tisch.artWaehlen; leisten();
+  if (tisch.artWaehlen) melde("Tippe auf ein Teil: Danach siehst du nur noch lose Teile dieser Art.", 5000); else $("#meldung").hidden = true;
+}
+function formbild(form) {                   // kleines Symbol: oben, rechts, unten, links je G, L oder N
+  const r = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const pfad = [...form].map((z, i) => { const [x, y] = r[i]; return z === "G" ? `l${16 * x} ${16 * y}` : `l${6 * x} ${6 * y}a3 3 0 1 ${z === "N" ? 1 : 0} ${4 * x} ${4 * y}l${6 * x} ${6 * y}`; }).join("");
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  s.setAttribute("viewBox", "0 0 32 32"); s.setAttribute("width", 30); s.setAttribute("height", 30); s.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", `M8 8${pfad}z`); p.setAttribute("fill", "#5aa7dc"); s.append(p); return s;
+}
+async function filterDialog() {
+  const wert = await frage("Welche Teile zeigen?", el("div", { klasse: "menue filter" }), [["Schließen", null]], "", (d, zu) => {
+    const art = (f, form) => {
+      const n = tisch.spiel.lose(f), k = knopf("", () => zu(() => setzeFilter(f)), f === tisch.filter ? "an" : "");
+      if (form) k.append(formbild(form)); k.append(el("span", { textContent: `${f ? filtername(f) : "Alle Teile"} (${n})` }));
+      k.disabled = !!f && !n && f !== tisch.filter; return k;
+    };
+    d.querySelector(".menue").append(art(""), knopf("Wie angetipptes Teil …", () => zu(() => { tisch.artWaehlen = false; waehleArt(); })),
+      art("rand", "GNLN"), art("ecken", "GGNL"), ...Object.keys(INNENFORMEN).map(f => art(f, f)));
+  });
+  if (wert) wert();
+}
 let vorlageAn = false, autoAn = false, versteckt = [];
 const AKTIONEN = {
   puzzle: [
     ["Vorlage", () => { vorlageAn = !vorlageAn; leisten(); }, () => vorlageAn, "v", true],
     ["Tipp", () => { if (!tisch.tipp()) melde("Kein passendes Paar auf dem Tisch sichtbar."); }, null, "t", true, () => tisch.hilfen && !tisch.laeuft && !tisch.spiel.fertig],
-    ["Nur Rand", () => schalte("nurRand"), () => tisch.nurRand, "n", false, () => tisch.hilfen && !tisch.laeuft],
+    ["Filter", filterDialog, () => !!tisch.filter || tisch.artWaehlen, "", false, () => tisch.hilfen && !tisch.laeuft],
     ["Untergrund", () => schalte("untergrund"), () => tisch.untergrund, "u", false, () => tisch.hilfen],
     ["Platz zeigen", () => { schalte("platzZeigen"); tisch.ohnePlatz(); if (tisch.platzZeigen) { tisch.herausnehmen = false; leisten(); melde("Tippe auf ein Teil oder auf eine leere Stelle im Puzzle."); } }, () => tisch.platzZeigen, "p", false, () => tisch.hilfen && !tisch.laeuft],
     ["Herausnehmen", () => { schalte("herausnehmen"); if (tisch.herausnehmen) { tisch.platzZeigen = false; leisten(); } }, () => tisch.herausnehmen, "e", false, () => !tisch.laeuft],
@@ -1866,14 +1917,14 @@ const AKTIONEN = {
 function wendeHilfenAn() {
   if (tisch.hilfen) return;
   tisch.stopp(); P.davor = null; autoAn = false;
-  tisch.untergrund = tisch.nurRand = tisch.platzZeigen = false;
+  tisch.filter = ""; tisch.untergrund = tisch.artWaehlen = tisch.platzZeigen = false;
   tisch.ohnePlatz(); tisch.geprueft.clear(); tisch.leuchtet.clear(); tisch.neu();
 }
 async function hilfenWechseln() {
   tisch.stopp();
   const s = tisch.spiel, p = (...t) => el("div", {}, ...t.map(x => el("p", { textContent: x })));
   if (tisch.hilfen) {
-    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Nur Rand, Tipp, Platz zeigen, Prüfrahmen, Automatik und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
+    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Filter, Tipp, Platz zeigen, Prüfrahmen, Automatik und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
       "Achtung: Schaltest du die Hilfen später wieder ein, wird das ganze Puzzle zurückgesetzt. Alle Teile werden getrennt und neu gemischt, die Zeit beginnt bei null."), [["Abbrechen", null], ["Ohne Hilfen spielen", true, true]])) return;
     s.ohneHilfen = s.verbunden; wendeHilfenAn();
   } else {
@@ -1954,7 +2005,7 @@ async function optionenDialog() {
 }
 function wendeOptionenAn() { tisch.pruefen = opt.pruefen; brett.pruefen = opt.pruefenTausch; tisch.setzeTisch(opt.tisch); tisch.geprueft.clear(); brett.geprueft.clear(); tisch.male(); brett.male(); }
 function hilfe() {
-  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
+  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Filter", "Zeigt nur lose Teile einer Art, etwa Rand, Ecken oder Teile mit 3 Nasen. Mit „Wie angetipptes Teil“ siehst du nur Teile derselben Form. Verbundenes bleibt sichtbar."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
     : [["Tauschen", "Zieh ein Teil auf einen anderen Platz, die beiden tauschen."], ["Gruppen", "Passende Nachbarn wachsen zusammen und bewegen sich gemeinsam. Was im Weg liegt, rückt in die frei gewordenen Plätze."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt richtiger Platz, rot falscher. Neben dem Brett werden alle geprüft. In den Optionen lässt sich der Rahmen dauerhaft einschalten."], ["Tipp", "Zeigt eine Gruppe (gelb) und ihren endgültigen Platz (blau)."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Der Pfeil zeigt, wohin es gehört."], ["Lösen", "Spielt die Lösung Zug für Zug vor. Ein Tipp aufs Brett hält sie an."]];
   return frage("Hilfe", el("dl", { klasse: "hilfe" }, ...l.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])), [["Schließen", null, true]]);
 }
@@ -1971,12 +2022,12 @@ $("#tempo").addEventListener("input", e => { tisch.tempo = opt.tempo = T0 * (T1 
 $("#autoStart").addEventListener("click", () => {
   if (tisch.laeuft) { tisch.stopp(); return; }
   if (!P.davor) { P.davor = tisch.spiel.alsObjekt(); leisten(); tisch.groesse(); tisch.einpassen(); }
-  tisch.nurRand = tisch.herausnehmen = false; tisch.spiel.automatik = true; tisch.automatik(); leisten();
+  tisch.filter = ""; tisch.artWaehlen = tisch.herausnehmen = false; tisch.spiel.automatik = true; tisch.automatik(); leisten();
 });
 $("#autoZurueck").addEventListener("click", () => { const d = P.davor; P.davor = null; tisch.lade(Spiel.ausObjekt(d), tisch.bild); P.geaendert = true; stand(); leisten(); sichere(); });
 
 // ------------------------------------------------------------------- Ereignisse
-for (let i = 1; i <= ABLAGEN; i++) { const k = knopf(`${i}`, () => { if ([...tisch.spiel.gruppen.values()].some(g => g.ablage === i)) { tisch.nurRand = false; tisch.ausAblage(i); leisten(); } }); k.dataset.nr = i; $("#ablagen").append(k); }
+for (let i = 1; i <= ABLAGEN; i++) { const k = knopf(`${i}`, () => { if ([...tisch.spiel.gruppen.values()].some(g => g.ablage === i)) { tisch.filter = ""; tisch.ausAblage(i); leisten(); } }); k.dataset.nr = i; $("#ablagen").append(k); }
 const vorlage = $("#vorlage");
 vorlage.addEventListener("click", e => {
   if (e.target.closest("button")) { const g = vorlage.classList.toggle("gross"); vorlage.querySelector("button").textContent = g ? "−" : "+"; } else vorlage.classList.toggle("mini");
@@ -1996,6 +2047,11 @@ addEventListener("keydown", e => {
   if (strg && modus === "puzzle" && (t === "s" || t === "o")) { e.preventDefault(); (t === "s" ? speichere(e.shiftKey) : ladeDialog()); return; }
   if (strg || e.altKey) return;
   if (modus === "puzzle" && tisch.spiel && (t === "+" || t === "-")) { tisch.zoome(t === "+" ? 1.25 : .8); return; }
+  if (modus === "puzzle" && tisch.spiel && tisch.hilfen && !tisch.laeuft) {
+    if (t === "n") { setzeFilter(tisch.filter === "rand" ? "" : "rand"); return; }
+    if (t === "g") { waehleArt(); return; }
+    if (t === "escape" && (tisch.artWaehlen || tisch.filter)) { if (tisch.artWaehlen) waehleArt(); else setzeFilter(""); return; }
+  }
   const a = AKTIONEN[modus].find(x => x[3] === t); if (a && bereit(a)) a[1]();
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (modus === "puzzle") sichere(); } });
@@ -2015,7 +2071,7 @@ async function startePuzzle() {
       const spiel = Spiel.ausObjekt(d.stand), bild = await aufCanvas(blob);
       if (bild.width === spiel.schnitt.breite && bild.height === spiel.schnitt.hoehe) {
         await zeigePuzzle(spiel, bild, blob, { id: d.id, name: d.name, geaendert: d.geaendert, davor: d.davor, titel: d.titel });
-        Object.assign(tisch, d.ansicht); wendeHilfenAn(); tisch.neu(); leisten();
+        const a = d.ansicht || {}; tisch.untergrund = !!a.untergrund; tisch.filter = a.filter || (a.nurRand ? "rand" : ""); wendeHilfenAn(); tisch.neu(); leisten();
         return;
       }
     }
