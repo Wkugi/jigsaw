@@ -140,7 +140,7 @@ window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(
 setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
 </script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
-<script>window.FASSUNG = "20261227-fb16cc";</script>
+<script>window.FASSUNG = "20261227-57c488";</script>
 <script>
 "use strict";
 const MODUL = {};
@@ -187,6 +187,48 @@ function raster(anzahl, breite, hoehe) {
 // Teilearten für den Filter: Kennung (siehe Schnitt.form) und Name
 const INNENFORMEN = { NNNN: "4 Nasen", LNNN: "3 Nasen, 1 Loch", LNLN: "2 Nasen gegenüber", LLNN: "2 Nasen über Eck", LLLN: "1 Nase, 3 Löcher", LLLL: "4 Löcher" };
 const filtername = f => ({ rand: "Nur Rand", ecken: "Nur Ecken" })[f] || INNENFORMEN[f] || (f.split("G").length > 2 ? "Ecken dieser Form" : "Randteile dieser Form");
+
+// Teile nach ähnlicher Farbe gruppieren; wie farbordnung.py
+function lab(rgb) {
+  const [r, g, b] = rgb.map(v => { const w = v / 255; return w <= 0.04045 ? w / 12.92 : ((w + 0.055) / 1.055) ** 2.4; });
+  const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+function farbordnung(farben, teile) {  // Map Teil -> [Nummer der Farbgruppe, Helligkeit]
+  const w = new Map(teile.map(t => { const [l, a, b] = lab(farben[t]); return [t, [0.7 * l, a, b]]; })), aus = new Map();
+  if (!teile.length) return aus;
+  const mittel = g => [0, 1, 2].map(i => g.reduce((s, t) => s + w.get(t)[i], 0) / g.length), abst = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const streuung = g => { const m = mittel(g); return g.reduce((s, t) => s + abst(w.get(t), m) ** 2, 0); };
+  const zerlege = g => {
+    const m = mittel(g), d = g.map(t => w.get(t).map((v, i) => v - m[i])), kov = [0, 1, 2].map(i => [0, 1, 2].map(j => d.reduce((s, p) => s + p[i] * p[j], 0)));
+    let achse = [...kov].sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0];
+    for (let n = 0; n < 12; n++) { const neu = kov.map(z => z[0] * achse[0] + z[1] * achse[1] + z[2] * achse[2]), l = Math.hypot(...neu) || 1; achse = neu.map(v => v / l); }
+    let links = d.map(p => p[0] * achse[0] + p[1] * achse[1] + p[2] * achse[2] < 0);
+    const seiten = () => [g.filter((_, i) => links[i]), g.filter((_, i) => !links[i])];
+    for (let n = 0; n < 8; n++) {
+      const [a, b] = seiten(); if (!a.length || !b.length) break;
+      const ma = mittel(a), mb = mittel(b); links = g.map(t => abst(w.get(t), ma) < abst(w.get(t), mb));
+    }
+    return seiten();
+  };
+  const hoechstens = Math.min(8, Math.max(2, Math.round(teile.length / 8))), kleinste = Math.max(2, Math.floor(teile.length / 50)), fertig = [];
+  let offen = [[...teile].sort((a, b) => a - b)];
+  while (offen.length && offen.length + fertig.length < hoechstens) {
+    offen.sort((a, b) => streuung(b) - streuung(a));
+    const g = offen.shift();
+    if (g.length >= 2 * kleinste && streuung(g) / g.length > 49) { const [a, b] = zerlege(g); if (Math.min(a.length, b.length) >= kleinste) { offen.push(a, b); continue; } }
+    fertig.push(g);
+  }
+  let rest = [...fertig, ...offen].map(g => [mittel(g), g]), nr = 0;
+  let weiter = rest.reduce((a, b) => (b[0][0] > a[0][0] ? b : a));      // hellste zuerst, dann jeweils die ähnlichste
+  for (;;) {
+    for (const t of weiter[1]) aus.set(t, [nr, w.get(t)[0]]);
+    nr++; rest = rest.filter(x => x !== weiter);
+    if (!rest.length) return aus;
+    const m = weiter[0]; weiter = rest.reduce((a, b) => (abst(b[0], m) < abst(a[0], m) ? b : a));
+  }
+}
 
 class Schnitt {
   constructor(spalten, zeilen, breite, hoehe, startwert, kanten) {
@@ -410,26 +452,30 @@ class Spiel {
     if (this.drehen) for (const g of this.gruppen.values()) g.drehung = this.z.ganz(0, 3);
     this.verteile(this.gruppen.values(), null, [this.rahmen()]);
   }
-  raeumeAuf(erlaubt = () => true, sortiert = false) {
+  raeumeAuf(erlaubt = () => true, wie = "gemischt", farben = null) {     // wie: gemischt, art, farbe, artfarbe
     const auf = [...this.gruppen.values()].filter(g => !g.ablage && erlaubt(g));
     const lose = auf.filter(g => g.teile.size === 1), belegt = [...auf.filter(g => g.teile.size > 1).map(g => this.kasten(g)), this.rahmen()];
-    if (sortiert) this._verteileNachArt(lose, belegt); else this.verteile(lose, null, belegt);
+    const f = wie === "farbe" || wie === "artfarbe" ? farbordnung(farben, lose.map(g => g.nr)) : null, nachFarbe = (a, b) => f.get(a)[0] - f.get(b)[0] || f.get(a)[1] - f.get(b)[1];
+    if (wie === "art") this._verteileGruppiert(lose, belegt, t => this.art(t), (a, b) => (this.formen[a] < this.formen[b] ? -1 : this.formen[a] > this.formen[b] ? 1 : 0));
+    else if (wie === "artfarbe") this._verteileGruppiert(lose, belegt, t => this.art(t), nachFarbe);
+    else if (wie === "farbe") this._verteileGruppiert(lose, belegt, t => f.get(t)[0], nachFarbe);
+    else this.verteile(lose, null, belegt);
   }
   art(t) {                                  // Ecken, Rand, dann die Innenformen
     const f = this.formen[t], gerade = f.split("G").length - 1;
     return gerade > 1 ? 0 : gerade ? 1 : 2 + Object.keys(INNENFORMEN).indexOf(f);
   }
-  _verteileNachArt(lose, belegt) {          // je Teileart ein Abschnitt rund um den Rahmen, dazwischen Luft
+  _verteileGruppiert(lose, belegt, abschnitt, folge) {   // je Teileart oder Farbe ein Abschnitt rund um den Rahmen, dazwischen Luft
     this.z.mische(lose);
-    lose.sort((a, b) => this.art(a.nr) - this.art(b.nr) || (this.formen[a.nr] < this.formen[b.nr] ? -1 : this.formen[a.nr] > this.formen[b.nr] ? 1 : 0));
-    const s = this.schnitt, arten = new Set(lose.map(g => this.art(g.nr))).size, innen = s.breite * s.hoehe / this.schritt ** 2;
+    lose.sort((a, b) => abschnitt(a.nr) - abschnitt(b.nr) || folge(a.nr, b.nr));
+    const s = this.schnitt, arten = new Set(lose.map(g => abschnitt(g.nr))).size, innen = s.breite * s.hoehe / this.schritt ** 2;
     const luecke = arten > 1 ? Math.max(1, Math.round((Math.sqrt(innen + lose.length) - Math.sqrt(innen)) / (lose.length > 300 ? 1 : 2))) : 0;
     const mx = s.breite / 2, my = s.hoehe / 2, voll = 2 * Math.PI;
     const winkel = ([x, y]) => (Math.atan2(y - my, (x - mx) / this.format) + 0.75 * Math.PI + voll) % voll;
     const p = this.freiePlaetze(lose.length + arten * luecke, mx, my, belegt).sort((a, b) => winkel(a) - winkel(b)), w = this.schritt * 0.03;
     let i = 0, vorige = null;
     for (const g of lose) {
-      const art = this.art(g.nr);
+      const art = abschnitt(g.nr);
       if (vorige !== null && vorige !== art) i += luecke;
       vorige = art;
       const [x, y] = p[i++];
@@ -543,7 +589,7 @@ class Tauschspiel {
   }
 }
 
-return { Zufall, raster, INNENFORMEN, filtername, Schnitt, ABLAGEN, drehe, Spiel, Tauschspiel };
+return { Zufall, raster, INNENFORMEN, filtername, lab, farbordnung, Schnitt, ABLAGEN, drehe, Spiel, Tauschspiel };
 })();
 MODUL.baumeister = (() => {
 // Plant das automatische Bauen wie ein Mensch; Übertragung von baumeister.py.
@@ -1041,7 +1087,7 @@ class Puzzletisch {
     else for (let i = 0; i < 9000; i++) { c.fillStyle = r() < .5 ? `rgba(255,255,255,${.015 + r() * .04})` : `rgba(0,0,0,${.02 + r() * .05})`; c.fillRect(r() * 256 | 0, r() * 256 | 0, 1 + (r() * 2 | 0), 1); }
     this.kachel = this.c.createPattern(k, "repeat"); this.neu();
   }
-  lade(spiel, bild) {
+  lade(spiel, bild) { this._farbenVon = null;
     this.stopp();
     Object.assign(this, { spiel, bild, bilder: new Teilebilder(spiel.schnitt, bild), zug: null, oben: 0 });
     this.leuchtet.clear(); this.geprueft.clear(); this.platz = null;
@@ -1308,7 +1354,9 @@ class Puzzletisch {
     this.markiere(g ? [t] : this.reihe().filter(h => h.teile.size === 1 && this.imRahmen(h)).map(h => h.nr));
   }
   wechsleDrehung() { this.ohnePlatz(); this.geprueft.clear(); if (this.spiel.drehen) this.spiel.richteAuf(); else this.spiel.verdrehe(); this.neu(); this.melde.stand(true); }
-  raeumeAuf(sortiert = false) { this.ohnePlatz(); this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt, sortiert); this.einpassen(); this.melde.stand(true); }
+  raeumeAuf(wie = "gemischt") {
+    if ((wie === "farbe" || wie === "artfarbe") && this._farbenVon !== this.bild) { this._farben = bildwerte(this.bild, this.spiel.schnitt)[0]; this._farbenVon = this.bild; }
+    this.ohnePlatz(); this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt, wie, this._farben); this.einpassen(); this.melde.stand(true); }
   ausAblage(nr) {
     const h = this.spiel.ausAblage(nr, this.welt(this.b / 2, this.h / 2));
     h.forEach(g => this._ebene(g)); this.neu();
@@ -1755,9 +1803,11 @@ async function sichere() {
   try { await laufend.schreibe("puzzle", { ...rest, stand: tisch.spiel.alsObjekt(), ansicht: { untergrund: tisch.untergrund, filter: tisch.filter } }); } catch { /* privates Fenster o. Ä. */ }
 }
 async function zeigePuzzle(spiel, bild, blob, angaben) {
+  clearTimeout(sicherUhr);
+  try { await laufend.schreibe("puzzleBild", blob); } catch { /* s. o. */ }
+  // ab hier ohne Unterbrechung, damit Name und Teile nie gemischt gespeichert werden
   Object.assign(P, { id: null, name: null, geaendert: false, davor: null, titel: "Puzzle" }, angaben, { blob });
   tisch.filter = ""; tisch.artWaehlen = tisch.herausnehmen = tisch.platzZeigen = false;
-  try { await laufend.schreibe("puzzleBild", blob); } catch { /* s. o. */ }
   tisch.lade(spiel, bild); $("#vorlage img").src = bild.toDataURL("image/jpeg", .8);
   $("#meldung").hidden = true;
   wendeHilfenAn(); stand(); leisten(); sichere();
@@ -1922,7 +1972,7 @@ const AKTIONEN = {
     ["Untergrund", () => schalte("untergrund"), () => tisch.untergrund, "u", false, () => tisch.hilfen],
     ["Platz zeigen", () => { schalte("platzZeigen"); tisch.ohnePlatz(); if (tisch.platzZeigen) { tisch.herausnehmen = false; leisten(); melde("Tippe auf ein Teil oder auf eine leere Stelle im Puzzle."); } }, () => tisch.platzZeigen, "p", false, () => tisch.hilfen && !tisch.laeuft],
     ["Herausnehmen", () => { schalte("herausnehmen"); if (tisch.herausnehmen) { tisch.platzZeigen = false; leisten(); } }, () => tisch.herausnehmen, "e", false, () => !tisch.laeuft],
-    ["Aufräumen", () => tisch.raeumeAuf(tisch.hilfen && opt.aufraeumen === "art"), null, "a", false, () => !tisch.laeuft],
+    ["Aufräumen", () => tisch.raeumeAuf(tisch.hilfen ? opt.aufraeumen : "gemischt"), null, "a", false, () => !tisch.laeuft],
     ["Alles zeigen", () => tisch.einpassen(), null, "f", true],
     ["Automatik", () => { autoAn = !autoAn; if (!autoAn) tisch.stopp(); leisten(); }, () => autoAn, "b", false, () => tisch.hilfen],
   ],
@@ -1945,7 +1995,7 @@ async function hilfenWechseln() {
   tisch.stopp();
   const s = tisch.spiel, p = (...t) => el("div", {}, ...t.map(x => el("p", { textContent: x })));
   if (tisch.hilfen) {
-    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Filter, Tipp, Platz zeigen, Prüfrahmen, Automatik, Aufräumen nach Teileart und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
+    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Filter, Tipp, Platz zeigen, Prüfrahmen, Automatik, geordnetes Aufräumen und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
       "Achtung: Schaltest du die Hilfen später wieder ein, wird das ganze Puzzle zurückgesetzt. Alle Teile werden getrennt und neu gemischt, die Zeit beginnt bei null."), [["Abbrechen", null], ["Ohne Hilfen spielen", true, true]])) return;
     s.ohneHilfen = s.verbunden; wendeHilfenAn();
   } else {
@@ -2016,7 +2066,7 @@ async function optionenDialog() {
     zeile("Start mit", wahl([["Puzzle", "puzzle"], ["Bildertausch", "tausch"], ["Zuletzt benutztes Spiel", "zuletzt"]], n.start, v => { n.start = v; })),
     zeile("Speicherort", wahl([["Nur auf diesem Gerät", "geraet"], ["Auch iCloud Drive oder andere Cloud", "cloud"]], n.ort, v => { n.ort = v; })),
     el("p", { klasse: "hinweis", textContent: "Mit Cloud bietet die App nach jedem Speichern an, die Datei in „Dateien“ zu sichern. Automatisch erlaubt Apple das Web-Apps nicht. Am PC stellst du denselben Ordner in den Optionen ein." }),
-    zeile("Aufräumen", wahl([["Lose Teile bunt gemischt", "gemischt"], ["Lose Teile nach Teileart gruppiert", "art"]], n.aufraeumen, v => { n.aufraeumen = v; })),
+    zeile("Aufräumen", wahl([["Lose Teile bunt gemischt", "gemischt"], ["Lose Teile nach Teileart", "art"], ["Lose Teile nach Farbe", "farbe"], ["Nach Teileart, darin nach Farbe", "artfarbe"]], n.aufraeumen, v => { n.aufraeumen = v; })),
     zeile("Tisch", wahl(Object.keys(TISCHE).map(t => [t, t]), n.tisch, v => { n.tisch = v; })),
     el("h3", { textContent: "Prüfrahmen (grün = passt, rot = liegt falsch)" }),
     zeile("Puzzle", wahl([["Aus", "aus"], ["Auf Wunsch", "wunsch"], ["Auch nach jedem Ablegen", "ablegen"]], n.pruefen, v => { n.pruefen = v; })),
@@ -2027,7 +2077,7 @@ async function optionenDialog() {
 }
 function wendeOptionenAn() { tisch.pruefen = opt.pruefen; brett.pruefen = opt.pruefenTausch; tisch.setzeTisch(opt.tisch); tisch.geprueft.clear(); brett.geprueft.clear(); tisch.male(); brett.male(); }
 function hilfe() {
-  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Filter", "Zeigt nur lose Teile einer Art, etwa Rand, Ecken oder Teile mit 3 Nasen. Mit „Wie angetipptes Teil“ siehst du nur Teile derselben Form. Verbundenes bleibt sichtbar."], ["Aufräumen", "Verteilt lose Teile neu, je nach Einstellung in den Optionen gemischt oder nach Teileart gruppiert."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
+  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Filter", "Zeigt nur lose Teile einer Art, etwa Rand, Ecken oder Teile mit 3 Nasen. Mit „Wie angetipptes Teil“ siehst du nur Teile derselben Form. Verbundenes bleibt sichtbar."], ["Aufräumen", "Verteilt lose Teile neu, je nach Einstellung in den Optionen gemischt oder nach Teileart, nach Farbe oder nach beidem geordnet."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
     : [["Tauschen", "Zieh ein Teil auf einen anderen Platz, die beiden tauschen."], ["Gruppen", "Passende Nachbarn wachsen zusammen und bewegen sich gemeinsam. Was im Weg liegt, rückt in die frei gewordenen Plätze."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt richtiger Platz, rot falscher. Neben dem Brett werden alle geprüft. In den Optionen lässt sich der Rahmen dauerhaft einschalten."], ["Tipp", "Zeigt eine Gruppe (gelb) und ihren endgültigen Platz (blau)."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Der Pfeil zeigt, wohin es gehört."], ["Lösen", "Spielt die Lösung Zug für Zug vor. Ein Tipp aufs Brett hält sie an."]];
   return frage("Hilfe", el("dl", { klasse: "hilfe" }, ...l.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])), [["Schließen", null, true]]);
 }
