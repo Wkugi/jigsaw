@@ -140,7 +140,7 @@ window.addEventListener("unhandledrejection", function (e) { window.zeigeFehler(
 setTimeout(function () { window.zeigeFehler("Nach 20 Sekunden noch nicht bereit."); }, 20000);
 </script>
 <noscript>Für das Puzzle muss JavaScript eingeschaltet sein.</noscript>
-<script>window.FASSUNG = "20261226-c02085";</script>
+<script>window.FASSUNG = "20261227-fb16cc";</script>
 <script>
 "use strict";
 const MODUL = {};
@@ -410,10 +410,31 @@ class Spiel {
     if (this.drehen) for (const g of this.gruppen.values()) g.drehung = this.z.ganz(0, 3);
     this.verteile(this.gruppen.values(), null, [this.rahmen()]);
   }
-  raeumeAuf(erlaubt = () => true) {
+  raeumeAuf(erlaubt = () => true, sortiert = false) {
     const auf = [...this.gruppen.values()].filter(g => !g.ablage && erlaubt(g));
-    this.verteile(auf.filter(g => g.teile.size === 1), null,
-      [...auf.filter(g => g.teile.size > 1).map(g => this.kasten(g)), this.rahmen()]);
+    const lose = auf.filter(g => g.teile.size === 1), belegt = [...auf.filter(g => g.teile.size > 1).map(g => this.kasten(g)), this.rahmen()];
+    if (sortiert) this._verteileNachArt(lose, belegt); else this.verteile(lose, null, belegt);
+  }
+  art(t) {                                  // Ecken, Rand, dann die Innenformen
+    const f = this.formen[t], gerade = f.split("G").length - 1;
+    return gerade > 1 ? 0 : gerade ? 1 : 2 + Object.keys(INNENFORMEN).indexOf(f);
+  }
+  _verteileNachArt(lose, belegt) {          // je Teileart ein Abschnitt rund um den Rahmen, dazwischen Luft
+    this.z.mische(lose);
+    lose.sort((a, b) => this.art(a.nr) - this.art(b.nr) || (this.formen[a.nr] < this.formen[b.nr] ? -1 : this.formen[a.nr] > this.formen[b.nr] ? 1 : 0));
+    const s = this.schnitt, arten = new Set(lose.map(g => this.art(g.nr))).size, innen = s.breite * s.hoehe / this.schritt ** 2;
+    const luecke = arten > 1 ? Math.max(1, Math.round((Math.sqrt(innen + lose.length) - Math.sqrt(innen)) / (lose.length > 300 ? 1 : 2))) : 0;
+    const mx = s.breite / 2, my = s.hoehe / 2, voll = 2 * Math.PI;
+    const winkel = ([x, y]) => (Math.atan2(y - my, (x - mx) / this.format) + 0.75 * Math.PI + voll) % voll;
+    const p = this.freiePlaetze(lose.length + arten * luecke, mx, my, belegt).sort((a, b) => winkel(a) - winkel(b)), w = this.schritt * 0.03;
+    let i = 0, vorige = null;
+    for (const g of lose) {
+      const art = this.art(g.nr);
+      if (vorige !== null && vorige !== art) i += luecke;
+      vorige = art;
+      const [x, y] = p[i++];
+      this.setzeZentrum(g, x + this.z.bereich(-w, w), y + this.z.bereich(-w, w)); this.halteAmTisch(g);
+    }
   }
   richteAuf() {                             // alle Teile an Ort und Stelle richtig herum drehen
     for (const g of this.gruppen.values()) { while (g.drehung) this.dreheGruppe(g); this.halteAmTisch(g); }
@@ -1287,7 +1308,7 @@ class Puzzletisch {
     this.markiere(g ? [t] : this.reihe().filter(h => h.teile.size === 1 && this.imRahmen(h)).map(h => h.nr));
   }
   wechsleDrehung() { this.ohnePlatz(); this.geprueft.clear(); if (this.spiel.drehen) this.spiel.richteAuf(); else this.spiel.verdrehe(); this.neu(); this.melde.stand(true); }
-  raeumeAuf() { this.ohnePlatz(); this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt); this.einpassen(); this.melde.stand(true); }
+  raeumeAuf(sortiert = false) { this.ohnePlatz(); this.spiel.format = Math.min(2, Math.max(.55, this.b / this.h)); this.spiel.raeumeAuf(this.erlaubt, sortiert); this.einpassen(); this.melde.stand(true); }
   ausAblage(nr) {
     const h = this.spiel.ausAblage(nr, this.welt(this.b / 2, this.h / 2));
     h.forEach(g => this._ebene(g)); this.neu();
@@ -1570,7 +1591,7 @@ const { spiele, laufend, optionen, merkeOptionen } = MODUL.speicher;
 
 if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...k) { this.textContent = ""; this.append(...k); };
 const $ = s => document.querySelector(s);
-const opt = Object.assign({ start: "puzzle", pruefen: "wunsch", pruefenTausch: "wunsch", tisch: "Filz grün", tempo: 2, ort: "geraet", teile: 48, drehen: false, spalten: 4, zeilen: 5, quadrat: true }, optionen());
+const opt = Object.assign({ start: "puzzle", pruefen: "wunsch", pruefenTausch: "wunsch", tisch: "Filz grün", tempo: 2, aufraeumen: "gemischt", ort: "geraet", teile: 48, drehen: false, spalten: 4, zeilen: 5, quadrat: true }, optionen());
 const merke = () => merkeOptionen(opt);
 const zeit = s => { s = Math.floor(s); const z = n => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}` : `${Math.floor(s / 60)}:${z(s % 60)}`; };
 const zufallszahl = () => Math.floor(Math.random() * 2 ** 31);
@@ -1901,7 +1922,7 @@ const AKTIONEN = {
     ["Untergrund", () => schalte("untergrund"), () => tisch.untergrund, "u", false, () => tisch.hilfen],
     ["Platz zeigen", () => { schalte("platzZeigen"); tisch.ohnePlatz(); if (tisch.platzZeigen) { tisch.herausnehmen = false; leisten(); melde("Tippe auf ein Teil oder auf eine leere Stelle im Puzzle."); } }, () => tisch.platzZeigen, "p", false, () => tisch.hilfen && !tisch.laeuft],
     ["Herausnehmen", () => { schalte("herausnehmen"); if (tisch.herausnehmen) { tisch.platzZeigen = false; leisten(); } }, () => tisch.herausnehmen, "e", false, () => !tisch.laeuft],
-    ["Aufräumen", () => tisch.raeumeAuf(), null, "a", false, () => !tisch.laeuft],
+    ["Aufräumen", () => tisch.raeumeAuf(tisch.hilfen && opt.aufraeumen === "art"), null, "a", false, () => !tisch.laeuft],
     ["Alles zeigen", () => tisch.einpassen(), null, "f", true],
     ["Automatik", () => { autoAn = !autoAn; if (!autoAn) tisch.stopp(); leisten(); }, () => autoAn, "b", false, () => tisch.hilfen],
   ],
@@ -1924,7 +1945,7 @@ async function hilfenWechseln() {
   tisch.stopp();
   const s = tisch.spiel, p = (...t) => el("div", {}, ...t.map(x => el("p", { textContent: x })));
   if (tisch.hilfen) {
-    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Filter, Tipp, Platz zeigen, Prüfrahmen, Automatik und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
+    if (!await frage("Ohne Hilfen spielen", p("Untergrund, Filter, Tipp, Platz zeigen, Prüfrahmen, Automatik, Aufräumen nach Teileart und das Aufrichten der Teile werden für dieses Puzzle abgeschaltet. Die Vorlage bleibt verfügbar.",
       "Achtung: Schaltest du die Hilfen später wieder ein, wird das ganze Puzzle zurückgesetzt. Alle Teile werden getrennt und neu gemischt, die Zeit beginnt bei null."), [["Abbrechen", null], ["Ohne Hilfen spielen", true, true]])) return;
     s.ohneHilfen = s.verbunden; wendeHilfenAn();
   } else {
@@ -1995,6 +2016,7 @@ async function optionenDialog() {
     zeile("Start mit", wahl([["Puzzle", "puzzle"], ["Bildertausch", "tausch"], ["Zuletzt benutztes Spiel", "zuletzt"]], n.start, v => { n.start = v; })),
     zeile("Speicherort", wahl([["Nur auf diesem Gerät", "geraet"], ["Auch iCloud Drive oder andere Cloud", "cloud"]], n.ort, v => { n.ort = v; })),
     el("p", { klasse: "hinweis", textContent: "Mit Cloud bietet die App nach jedem Speichern an, die Datei in „Dateien“ zu sichern. Automatisch erlaubt Apple das Web-Apps nicht. Am PC stellst du denselben Ordner in den Optionen ein." }),
+    zeile("Aufräumen", wahl([["Lose Teile bunt gemischt", "gemischt"], ["Lose Teile nach Teileart gruppiert", "art"]], n.aufraeumen, v => { n.aufraeumen = v; })),
     zeile("Tisch", wahl(Object.keys(TISCHE).map(t => [t, t]), n.tisch, v => { n.tisch = v; })),
     el("h3", { textContent: "Prüfrahmen (grün = passt, rot = liegt falsch)" }),
     zeile("Puzzle", wahl([["Aus", "aus"], ["Auf Wunsch", "wunsch"], ["Auch nach jedem Ablegen", "ablegen"]], n.pruefen, v => { n.pruefen = v; })),
@@ -2005,7 +2027,7 @@ async function optionenDialog() {
 }
 function wendeOptionenAn() { tisch.pruefen = opt.pruefen; brett.pruefen = opt.pruefenTausch; tisch.setzeTisch(opt.tisch); tisch.geprueft.clear(); brett.geprueft.clear(); tisch.male(); brett.male(); }
 function hilfe() {
-  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Filter", "Zeigt nur lose Teile einer Art, etwa Rand, Ecken oder Teile mit 3 Nasen. Mit „Wie angetipptes Teil“ siehst du nur Teile derselben Form. Verbundenes bleibt sichtbar."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
+  const l = modus === "puzzle" ? [["Teil bewegen", "Mit Finger, Stift oder Maus ziehen. Passende Teile verbinden sich überall auf dem Tisch."], ["Zoomen und verschieben", "Zwei Finger oder Mausrad; leere Fläche ziehen verschiebt den Tisch."], ["Drehen", "Teil antippen, mit der Maus Rechtsklick (nur bei Schwierigkeit „Schwer“)."], ["Verdreht oder nicht", "Lässt sich im Menü jederzeit wechseln: Teile aufrichten oder verdrehen. Verbundenes bleibt beim Verdrehen, wie es ist."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt passt, rot heißt liegt falsch."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Es erscheint blass an seinem Platz, ein Pfeil führt hin. Tippst du auf eine leere Stelle, wird das Teil gezeigt, das dorthin gehört. Solange das an ist, dreht Antippen nicht."], ["Filter", "Zeigt nur lose Teile einer Art, etwa Rand, Ecken oder Teile mit 3 Nasen. Mit „Wie angetipptes Teil“ siehst du nur Teile derselben Form. Verbundenes bleibt sichtbar."], ["Aufräumen", "Verteilt lose Teile neu, je nach Einstellung in den Optionen gemischt oder nach Teileart gruppiert."], ["Herausnehmen", "Einschalten und ein Teil aus Verbundenem ziehen, mit der Maus auch Strg + Ziehen."], ["Ohne Hilfen spielen", "Schaltet im Menü alle Hilfen außer der Vorlage für dieses Puzzle ab. Wer sie wieder einschaltet, beginnt es von vorn."], ["Ablagen", "Teile unten auf eine Ablage ziehen, Antippen holt sie zurück."], ["Untergrund", "Zeigt das Bild blass im Rahmen; Teile rasten dort an ihrem Platz ein."], ["Automatik", "Baut das Puzzle vor deinen Augen. Nach dem Anhalten kannst du selbst weiterbauen oder zum Stand davor zurückkehren."], ["Mehrere Geräte", "In den Optionen den Speicherort auf Cloud stellen. „In die Cloud sichern“ legt das Puzzle in iCloud Drive, „Laden“ und „Aus iCloud öffnen“ holt es auf das andere Gerät."], ["Speichern", "Der offene Tisch wird laufend gesichert. Weitere Puzzles legst du im Menü unter eigenem Namen ab."]]
     : [["Tauschen", "Zieh ein Teil auf einen anderen Platz, die beiden tauschen."], ["Gruppen", "Passende Nachbarn wachsen zusammen und bewegen sich gemeinsam. Was im Weg liegt, rückt in die frei gewordenen Plätze."], ["Prüfen", "Lang auf ein Teil drücken oder Alt + Klick: grün heißt richtiger Platz, rot falscher. Neben dem Brett werden alle geprüft. In den Optionen lässt sich der Rahmen dauerhaft einschalten."], ["Tipp", "Zeigt eine Gruppe (gelb) und ihren endgültigen Platz (blau)."], ["Platz zeigen", "Einschalten und auf ein Teil tippen: Der Pfeil zeigt, wohin es gehört."], ["Lösen", "Spielt die Lösung Zug für Zug vor. Ein Tipp aufs Brett hält sie an."]];
   return frage("Hilfe", el("dl", { klasse: "hilfe" }, ...l.flatMap(([a, b]) => [el("dt", { textContent: a }), el("dd", { textContent: b })])), [["Schließen", null, true]]);
 }
